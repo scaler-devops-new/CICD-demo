@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The CI/CD Signal Board</title>
+<title>CI/CD Control Room (Copy)</title>
 <style>
   :root{
     --ink:#1B2130;
@@ -31,6 +31,12 @@
   .mast h1{font-family:var(--mono);font-size:clamp(21px,3.2vw,32px);font-weight:600;letter-spacing:-0.02em;margin:0;line-height:1.1}
   .mast h1 .slash{color:var(--dim)}
   .mast p{margin:0;color:var(--muted);max-width:50ch;font-size:15px}
+  .stack{display:flex;flex-direction:column;gap:7px;border:1px solid var(--rail-soft);border-left:2px solid var(--motion);border-radius:3px;padding:11px 13px;background:var(--ink2)}
+  .stack .field{justify-content:space-between;gap:12px}
+  .stack select{min-width:148px}
+  .strip{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:baseline;justify-content:space-between;margin-bottom:20px}
+  .stack-note{margin:0;font-size:13px;color:var(--muted);max-width:68ch}
+  .stack-note b{color:var(--paper);font-weight:600}
   .lamp-key{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
   .lamp-key span{display:flex;align-items:center;gap:6px}
   .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
@@ -273,9 +279,26 @@
 
   <header class="mast">
     <div>
-      <h1>git init <span class="slash">&rsaquo;&rsaquo;</span> production</h1>
+      <h1>CI/CD Control Room</h1>
       <p>Two separate machines, not one. Integration proves a commit and hands over an artifact. Delivery takes that artifact to users. Run each one, break it, and build your own.</p>
     </div>
+    <div class="stack">
+      <label class="field">CI engine
+        <select id="eng-ci">
+          <option value="gha">GitHub Actions</option>
+          <option value="jenkins">Jenkins</option>
+        </select>
+      </label>
+      <label class="field">CD engine
+        <select id="eng-cd">
+          <option value="gha">GitHub Actions</option>
+          <option value="argo">Argo CD</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <div class="strip">
     <div class="lamp-key">
       <span><i class="dot idle"></i>idle</span>
       <span><i class="dot motion"></i>running</span>
@@ -283,7 +306,8 @@
       <span><i class="dot wait"></i>waiting on a human</span>
       <span><i class="dot stop"></i>failed</span>
     </div>
-  </header>
+    <p class="stack-note" id="stack-note"></p>
+  </div>
 
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" aria-selected="true" data-view="ci"><span class="tnum">01</span>Integration</button>
@@ -298,7 +322,7 @@
   <!-- ================= CI ================= -->
   <section class="view on" id="view-ci" role="tabpanel">
     <h2 class="sec">What starts continuous integration</h2>
-    <p class="lede">CI is event driven. Nothing watches your branch and nothing runs on a timer unless you asked it to. A git event arrives at the forge, the forge posts it to the CI system, and every workflow decides for itself whether the event matches its filters. When someone says the pipeline did not run, this is almost always where the answer is.</p>
+    <p class="lede" id="ci-lede"></p>
     <div class="evt-row" id="ci-evt"></div>
     <div class="why" id="ci-why"></div>
     <div class="matrix" id="ci-matrix"></div>
@@ -347,7 +371,7 @@
   <!-- ================= CD ================= -->
   <section class="view" id="view-cd" role="tabpanel">
     <h2 class="sec">What starts continuous delivery</h2>
-    <p class="lede">This is the question people get wrong. Delivery is not triggered by your code push. It is triggered by an artifact becoming available, or by someone or something deciding to move an artifact that already exists. The input is a digest, never a branch.</p>
+    <p class="lede" id="cd-lede"></p>
     <div class="evt-row" id="cd-evt"></div>
     <div class="why" id="cd-why"></div>
     <div class="matrix" id="cd-matrix"></div>
@@ -399,7 +423,7 @@
   <!-- ================= YAML ================= -->
   <section class="view" id="view-yaml" role="tabpanel">
     <h2 class="sec">Two files, not one</h2>
-    <p class="lede">Separate triggers means separate workflows. The integration file reacts to code events and ends by publishing a digest. The delivery file reacts to a published digest or a human asking for a promotion, and never builds anything. Toggle steps and both files rewrite themselves.</p>
+    <p class="lede" id="yaml-lede"></p>
     <div class="build">
       <div class="opts">
         <h4>Project</h4>
@@ -466,9 +490,9 @@
   <!-- ================= QUIZ ================= -->
   <section class="view" id="view-quiz" role="tabpanel">
     <h2 class="sec">Check yourself</h2>
-    <p class="lede">Eight questions on the things people get wrong in interviews and in incidents. One attempt each, then the reasoning.</p>
+    <p class="lede">Ten questions on the things people get wrong in interviews and in incidents. One attempt each, then the reasoning.</p>
     <div id="quiz"></div>
-    <div class="score" id="score">0 of 8 answered</div>
+    <div class="score" id="score">0 of 10 answered</div>
   </section>
 
   <footer>Built as a teaching aid. Every command, rule and gate on this board maps to something you can run for real.</footer>
@@ -692,8 +716,168 @@ const CD_STAGES = [
 
 const CI_PHASES = [
   {name:"Your machine", note:"before anyone else sees it"},
-  {name:"The runner", note:"a disposable machine proves the commit"}
+  {name:"The build machine", note:"a disposable machine proves the commit"}
 ];
+
+/* =======================================================================
+   1b. ENGINE OVERLAYS
+   The stages never change. Only the machinery under them does, which is
+   the point: a pipeline's shape is not a property of your CI tool.
+   ======================================================================= */
+const ENGINE = { ci:"gha", cd:"gha" };
+
+const CI_ALT = {
+  jenkins: {
+    event: {
+      runs:"your laptop, then the controller",
+      why:"A webhook from the forge tells the controller something happened, and a multibranch job scans the repository and builds any branch with a Jenkinsfile. The mechanism differs from a hosted forge, the principle does not.",
+      gotcha:"Jenkins can also poll with pollSCM, and plenty of installations still do. Polling means you wait up to the poll interval to learn anything, and the controller hammers the repository on a timer whether or not anything changed. Webhooks are strictly better: use pollSCM only as a fallback when the forge cannot reach your controller.",
+      tools:"GitHub Branch Source, multibranch pipeline, webhooks",
+      logs:[["cmd","git push origin feature/idempotency"],
+        ["out","Writing objects: 100% (9/9), 3.41 KiB | 3.41 MiB/s, done."],
+        ["out","remote: hook: POST https://jenkins.internal/github-webhook/"],
+        ["ok","GitHub push event received for blue/payments"],
+        ["out","Branch indexing: feature/idempotency has a Jenkinsfile, job created"],
+        ["out","Started by GitHub push by samarth"]]
+    },
+    checkout: {
+      name:"allocate an agent and check out",
+      runs:"ephemeral Kubernetes agent",
+      why:"The controller schedules the job onto an agent. With the Kubernetes plugin that agent is a pod created for this build and destroyed afterwards, which gives you the same clean machine a hosted runner gives you.",
+      gotcha:"Static long lived agents are where Jenkins gets its reputation. The workspace keeps whatever the last build left behind, so builds pass for reasons nobody can reproduce. Use pod templates, or at minimum cleanWs(), and never let a build depend on a tool someone installed on the agent by hand.",
+      tools:"Kubernetes plugin, pod templates, checkout scm, cleanWs",
+      logs:[["out","Agent jenkins-agent-go-7k2qp is provisioned from template go-builder"],
+        ["out","Running on jenkins-agent-go-7k2qp in /home/jenkins/agent/workspace/payments_feature"],
+        ["cmd","[Pipeline] checkout scm"],
+        ["out","Cloning repository git@github.com:blue/payments.git"],
+        ["ok","Checking out Revision "+SHA+" (feature/idempotency)"],
+        ["cmd","[Pipeline] sh 'go mod download'"],
+        ["ok","dependencies restored from the agent cache volume"]]
+    },
+    lint: {
+      logs:[["cmd","[Pipeline] stage 'Lint'"],
+        ["cmd","[Pipeline] sh 'golangci-lint run ./...'"],
+        ["ok","0 issues"],
+        ["cmd","[Pipeline] sh 'semgrep --config p/golang --error'"],
+        ["warn","1 informational finding: hardcoded 30s timeout in client.go:41"],
+        ["ok","stage 'Lint' completed"]],
+      fail:[["cmd","[Pipeline] stage 'Lint'"],
+        ["cmd","[Pipeline] sh 'golangci-lint run ./...'"],
+        ["err","internal/charge/handler.go:88:2  errcheck: Error return value of tx.Rollback is not checked"],
+        ["err","internal/ledger/post.go:23:1   govet: unreachable code"],
+        ["err","script returned exit code 1"],
+        ["err","stage 'Lint' failed, later stages skipped"],
+        ["note","Failed 38 seconds in. Nothing was compiled and no image was built. Different tool, identical economics: order your gates by cost."]]
+    },
+    publish: {
+      why:"The registry is the handoff. Everything before it builds and proves the artifact, everything after it moves the artifact. Who holds the credentials to push is the question that matters here.",
+      gotcha:"The usual Jenkins answer is withCredentials and a stored secret, which is a long lived key sitting in the controller for anyone who can edit a Jenkinsfile. The better answer is the same one as anywhere else: give the agent pod a service account with IRSA, so the push uses a short lived token and there is no secret to leak or rotate.",
+      tools:"IRSA on the agent service account, credentials binding, ECR",
+      logs:[["cmd","[Pipeline] stage 'Publish'"],
+        ["out","agent service account payments-ci assumed role/gha-payments-push via IRSA, ttl=900s"],
+        ["cmd","[Pipeline] sh 'docker push $ECR/payments:"+SHA+"'"],
+        ["ok","pushed "+DIGEST+"   (tag immutability: enabled)"],
+        ["ok","integration complete. artifact exists, deployed nowhere."],
+        ["note","No credential was stored anywhere in Jenkins to make this work. The pod's identity was the credential."]]
+    }
+  }
+};
+
+const CD_ALT = {
+  argo: {
+    intake: {
+      name:"a digest arrives, or a promotion is requested",
+      runs:"the controller in the cluster",
+      what:"Nobody deploys. A controller running inside the cluster notices that the desired state in git no longer matches what is running, and closes the gap.",
+      why:"This is pull, not push. Integration never holds cluster credentials and never runs kubectl. It writes a digest into the environment repository and stops. The cluster comes and gets it.",
+      gotcha:"The mental switch is that there is no deploy step to look at when something goes wrong. The questions become: is the Application Synced, is it Healthy, and does the manifest in git say what you think it says. If those three agree, the cluster is already right.",
+      tools:"Argo CD, Argo CD Image Updater, env repo webhook",
+      logs:[["out","CI committed envs/dev/values.yaml on the payments-env repo"],
+        ["out","webhook received, refreshing Application payments-dev"],
+        ["cmd","argocd app diff payments-dev"],
+        ["out","image.digest  7c4e1f0a  <-  b1d93e55   (OutOfSync)"],
+        ["ok","signature verified by the admission policy against ci-signer"],
+        ["out","no pipeline holds a kubeconfig. the controller is already inside."]]
+    },
+    dev: {
+      name:"deploy to dev",
+      runs:"dev cluster",
+      what:"The controller reconciles the dev Application to the digest recorded in git.",
+      why:"Automatic because auto-sync is on for this environment, not because a pipeline reached in and applied something. Turning auto-sync off for an environment is how you add a gate without adding a job.",
+      gotcha:"Auto-sync with prune and self-heal on is what people mean when they say GitOps, and it has a sharp edge: anything in the cluster that is not in git gets deleted. That is the feature. It is also why a hand-edited emergency fix silently disappears a few minutes later.",
+      tools:"Application CRD, automated sync, prune, selfHeal",
+      logs:[["cmd","argocd app sync payments-dev"],
+        ["out","Normalizing target state  ->  Deployment/payments configured"],
+        ["out","waiting for healthy state: 0/3 ... 2/3 ... 3/3"],
+        ["ok","payments-dev   Synced   Healthy   revision 4b7de02"],
+        ["note","The git revision in that line is the env repo commit, not your application commit. Two repositories, two histories: one for what the code is, one for what is running."]]
+    },
+    staging: {
+      what:"The same digest is written into the staging environment's manifests, and that environment's controller converges.",
+      why:"Promotion is a commit to a different directory of the same environment repository. The diff of that commit is the entire release: one digest, one line.",
+      gotcha:"Keep environments as directories or separate repositories with their own Applications, not as branches of the same manifests. Branch based environments drift, and merging staging into prod eventually carries something you did not mean to ship.",
+      tools:"Kustomize overlays, app of apps, env repo directories",
+      logs:[["cmd","git -C payments-env commit -am 'staging: payments 7c4e1f0a' && git push"],
+        ["out","Application payments-staging  OutOfSync -> Syncing"],
+        ["ok","payments-staging   Synced   Healthy"],
+        ["note","Diff that commit and you see the whole release: one line, one digest. That is what makes an Argo rollback a revert."]]
+    },
+    approve: {
+      name:"approval gate", runs:"a human being",
+      what:"Production has auto-sync switched off, so the Application sits OutOfSync until a person syncs it.",
+      why:"The gate is a property of the environment, not a step in a pipeline. Production simply does not converge on its own, and that is visible in the UI as a red OutOfSync badge rather than as a paused job.",
+      gotcha:"Teams often put the gate on the pull request to the environment repository instead, which is better: you get a reviewable diff showing exactly which digest is going live, and the approval is recorded in git rather than in a tool.",
+      tools:"manual sync, sync windows, env repo pull request review",
+      logs:[["warn","payments-prod   OutOfSync   (automated sync disabled for this Application)"],
+        ["out","desired: payments@7c4e1f0a   live: payments@b1d93e55"],
+        ["out","waiting for a manual sync, nothing is converging"]]
+    },
+    canary: {
+      name:"canary in production", runs:"prod cluster",
+      what:"The Rollout resource shifts a slice of traffic to the new digest and runs its analysis templates against live metrics.",
+      why:"Argo Rollouts replaces the Deployment with a resource that understands progressive delivery, so the canary is declared in git next to everything else rather than scripted in a pipeline.",
+      gotcha:"The analysis template is the part that matters. A Rollout with steps and no AnalysisTemplate pauses for a fixed time and then proceeds regardless of what the metrics say, which is a slow deploy wearing a canary costume.",
+      tools:"Argo Rollouts, AnalysisTemplate, Prometheus provider",
+      logs:[["cmd","argocd app sync payments-prod"],
+        ["out","Rollout payments  step 1/4  setWeight: 10"],
+        ["out","AnalysisRun payments-7c4e-1  error-rate 0.02% (threshold 0.50%)  Successful"],
+        ["out","Rollout payments  step 3/4  setWeight: 50"],
+        ["out","AnalysisRun payments-7c4e-2  Successful"],
+        ["ok","Rollout payments   Healthy   100% on 7c4e1f0a"]],
+      fail:[["cmd","argocd app sync payments-prod"],
+        ["out","Rollout payments  step 1/4  setWeight: 10"],
+        ["err","AnalysisRun payments-7c4e-1  error-rate 4.12% exceeds threshold 0.50%  Failed"],
+        ["err","Rollout payments  Degraded, aborting"],
+        ["ok","traffic returned to the stable ReplicaSet in 9s"],
+        ["note","The abort is declared in the Rollout spec, so it happens whether or not anyone is watching a pipeline. Nothing had to be running for this to work."]]
+    },
+    observe: {
+      why:"Deploying is not finishing. With a controller reconciling continuously, the cluster also defends the state: drift gets corrected without anyone being paged.",
+      gotcha:"Self-heal makes rollback a revert, which is the cheapest rollback there is. It also means the cluster will undo your emergency kubectl edit, so the emergency fix has to go through git too. That feels slow exactly once, and then it stops being the reason for your next incident.",
+      tools:"selfHeal, argocd app rollback, Prometheus, SLO alerts",
+      logs:[["out","payments-prod   Synced   Healthy   selfHeal: true"],
+        ["out","SLO availability 99.98% over 30d, burn rate normal"],
+        ["out","drift check: live state matches git, no correction needed"],
+        ["out","rollback is one command: argocd app rollback payments-prod 41"],
+        ["note","Or simply: git revert. The cluster follows the repository, so the repository is the control surface."]]
+    }
+  }
+};
+
+/* resolve a stage field against the engine selected for that side */
+function sv(stage, key, side){
+  const alt = (side === "ci" ? CI_ALT : CD_ALT)[ENGINE[side]];
+  if(alt && alt[stage.id] && alt[stage.id][key] !== undefined) return alt[stage.id][key];
+  return stage[key];
+}
+
+const ENGINE_NAME = { gha:"GitHub Actions", jenkins:"Jenkins", argo:"Argo CD" };
+const STACK_NOTES = {
+  "gha|gha":"One forge runs both halves. Simple to start with, and the thing to watch is that the delivery workflow holds cluster credentials.",
+  "gha|argo":"The common modern pairing. Actions proves the commit and writes a digest to the environment repository, then a controller in the cluster pulls it. CI never holds a kubeconfig.",
+  "jenkins|gha":"Unusual in practice, and worth seeing once: the engines are genuinely independent, so you can replace either side without touching the other.",
+  "jenkins|argo":"The common enterprise pairing. Jenkins keeps the build estate it already has, and delivery moves to pull based reconciliation without rewriting a single build job."
+};
 const CD_PHASES = [
   {name:"Intake", note:"an artifact, not a branch"},
   {name:"Automatic environments", note:"no human in the loop"},
@@ -743,7 +927,7 @@ function makeBoard(opts){
         '<div class="runs-on" id="'+pfx+'-druns">Every lamp is clickable, running or not.</div>'+
         '<dl class="detail" id="'+pfx+'-dbody"></dl>'+
         '<div class="gate hidden" id="'+pfx+'-gate">'+
-          '<p>Production needs a human. Nothing moves until someone takes responsibility for the timing.</p>'+
+          '<p id="'+pfx+'-gatetext">Production needs a human. Nothing moves until someone takes responsibility for the timing.</p>'+
           '<div class="ctrls">'+
             '<button class="btn go" id="'+pfx+'-approve">Approve release</button>'+
             '<button class="btn stop" id="'+pfx+'-reject">Reject</button>'+
@@ -761,10 +945,16 @@ function makeBoard(opts){
     '</div>';
 
   const $ = function(s){ return document.getElementById(pfx+"-"+s); };
+  const side = opts.side;
   const selFail = $("fail");
-  selFail.innerHTML = '<option value="none">nothing, happy path</option>' +
-    stages.filter(function(s){ return s.fail; })
-          .map(function(s){ return '<option value="'+s.id+'">'+s.name+'</option>'; }).join("");
+  function paintFailOptions(){
+    const keep = selFail.value;
+    selFail.innerHTML = '<option value="none">nothing, happy path</option>' +
+      stages.filter(function(s){ return sv(s,"fail",side); })
+            .map(function(s){ return '<option value="'+s.id+'">'+sv(s,"name",side)+'</option>'; }).join("");
+    if(Array.prototype.some.call(selFail.options, function(o){ return o.value === keep; })) selFail.value = keep;
+  }
+  paintFailOptions();
 
   const phasesEl = $("phases");
   phases.forEach(function(p,pi){
@@ -788,15 +978,32 @@ function makeBoard(opts){
   const nodes = Array.prototype.slice.call(phasesEl.querySelectorAll(".node"));
   const nodeAt = function(i){ return nodes.filter(function(n){ return +n.dataset.i === i; })[0]; };
 
+  let shown = 0;
   function detail(i){
+    shown = i;
     const s = stages[i];
-    $("dname").textContent = String(i+1).padStart(2,"0")+". "+s.name;
-    $("druns").textContent = "runs on: "+s.runs+"   |   tools: "+s.tools;
+    $("dname").textContent = String(i+1).padStart(2,"0")+". "+sv(s,"name",side);
+    $("druns").textContent = "runs on: "+sv(s,"runs",side)+"   |   tools: "+sv(s,"tools",side);
     $("dbody").innerHTML =
-      "<dt>What happens</dt><dd>"+s.what+"</dd>"+
-      "<dt>Why the stage exists</dt><dd>"+s.why+"</dd>"+
-      "<dt>Where people get burned</dt><dd class='quiet'>"+s.gotcha+"</dd>";
+      "<dt>What happens</dt><dd>"+sv(s,"what",side)+"</dd>"+
+      "<dt>Why the stage exists</dt><dd>"+sv(s,"why",side)+"</dd>"+
+      "<dt>Where people get burned</dt><dd class='quiet'>"+sv(s,"gotcha",side)+"</dd>";
     nodes.forEach(function(n){ n.setAttribute("aria-current", +n.dataset.i === i ? "true":"false"); });
+  }
+
+  /* repaint everything that the engine switch can change */
+  function refresh(){
+    nodes.forEach(function(n){
+      const s = stages[+n.dataset.i];
+      n.querySelector(".nm").textContent = sv(s,"name",side);
+    });
+    paintFailOptions();
+    detail(shown);
+    if(opts.gateText){
+      const g = opts.gateText();
+      $("gatetext").textContent = g[0];
+      $("approve").textContent = g[1];
+    }
   }
 
   let runId = 0, cursor = 0, passed = 0, elapsed = 0, busy = false, approve = null;
@@ -821,10 +1028,10 @@ function makeBoard(opts){
   async function runStage(i, my){
     const s = stages[i];
     const broken = selFail.value === s.id;
-    const lines = (broken && s.fail) ? s.fail : s.logs;
+    const lines = (broken && sv(s,"fail",side)) ? sv(s,"fail",side) : sv(s,"logs",side);
     nodeAt(i).dataset.state = "motion"; detail(i);
-    $("k5").textContent = "running: "+s.name;
-    write("hdr","// "+String(i+1).padStart(2,"0")+" "+s.name+"  ["+s.runs+"]");
+    $("k5").textContent = "running: "+sv(s,"name",side);
+    write("hdr","// "+String(i+1).padStart(2,"0")+" "+sv(s,"name",side)+"  ["+sv(s,"runs",side)+"]");
 
     if(s.gate){
       nodeAt(i).dataset.state = "wait";
@@ -839,7 +1046,9 @@ function makeBoard(opts){
         write("note","The artifact is still fine and still signed. Rejecting is a scheduling decision, not a quality one: run the gate again whenever you are ready.");
         nodeAt(i).dataset.state = "stop"; $("k5").textContent = "rejected"; return "stop";
       }
-      write("ok","approved by @samarth at 14:41 IST");
+      write("ok", ENGINE.cd === "argo"
+        ? "synced by @samarth at 14:41 IST, Application now converging"
+        : "approved by @samarth at 14:41 IST");
       nodeAt(i).dataset.state = "go";
       passed++; elapsed += s.cost;
       $("k3").textContent = passed+"/"+stages.length; $("k4").textContent = fmt(elapsed);
@@ -852,7 +1061,7 @@ function makeBoard(opts){
     if(broken){
       nodeAt(i).dataset.state = "stop";
       for(let j=i+1;j<stages.length;j++) nodeAt(j).dataset.state = "skip";
-      $("k5").textContent = "failed at "+s.name;
+      $("k5").textContent = "failed at "+sv(s,"name",side);
       write("err", (stages.length-i-1)+" later stages were skipped.");
       return "stop";
     }
@@ -867,7 +1076,7 @@ function makeBoard(opts){
     if(busy) return;
     reset(); const my = runId; busy = true;
     $("run").disabled = true; $("step").disabled = true;
-    con.innerHTML = ""; write("hdr","// "+opts.trigger);
+    con.innerHTML = ""; write("hdr","// "+(typeof opts.trigger === "function" ? opts.trigger() : opts.trigger));
     for(let i=0;i<stages.length;i++){
       const r = await runStage(i, my);
       if(r === "abort") return;
@@ -894,11 +1103,16 @@ function makeBoard(opts){
   selFail.addEventListener("change", function(){ if(!busy) reset(); });
 
   reset(); detail(0);
+  return { reset:reset, refresh:refresh };
 }
 
-makeBoard({
-  host:"board-ci", prefix:"ci", stages:CI_STAGES, phases:CI_PHASES, verb:"integration",
-  trigger:"event: push to feature/idempotency, sha "+SHA,
+const boardCI = makeBoard({
+  host:"board-ci", prefix:"ci", stages:CI_STAGES, phases:CI_PHASES, verb:"integration", side:"ci",
+  trigger:function(){
+    return ENGINE.ci === "jenkins"
+      ? "webhook: push to feature/idempotency, sha "+SHA+" (multibranch job)"
+      : "event: push to feature/idempotency, sha "+SHA;
+  },
   kpiLabel:"commit", kpiStart:SHA, outStart:"no artifact yet",
   done:"green, artifact published", doneLine:"integration green.",
   onStage:function(s, k){
@@ -906,9 +1120,18 @@ makeBoard({
     if(s.id === "publish") k.k2.textContent = DIGEST;
   }
 });
-makeBoard({
-  host:"board-cd", prefix:"cd", stages:CD_STAGES, phases:CD_PHASES, verb:"delivery",
-  trigger:"event: new digest published by ci.yml on main",
+const boardCD = makeBoard({
+  host:"board-cd", prefix:"cd", stages:CD_STAGES, phases:CD_PHASES, verb:"delivery", side:"cd",
+  trigger:function(){
+    return ENGINE.cd === "argo"
+      ? "env repo commit: payments-env/envs/dev/values.yaml, Application OutOfSync"
+      : "event: new digest published by ci.yml on main";
+  },
+  gateText:function(){
+    return ENGINE.cd === "argo"
+      ? ["Automated sync is off for production, so the Application sits OutOfSync until a person syncs it. Nothing is converging in the meantime.", "Sync production"]
+      : ["Production needs a human. Nothing moves until someone takes responsibility for the timing.", "Approve release"];
+  },
   kpiLabel:"input digest", kpiStart:"7c4e1f0a", outStart:"deployed nowhere",
   done:"green, live in production", doneLine:"delivery green.",
   onStage:function(s, k){
@@ -932,26 +1155,32 @@ function wireTriggers(cfg){
       const on = e.runs.indexOf(s.id) !== -1;
       const d = document.createElement("div");
       d.className = "cell "+(on?"yes":"no");
-      d.innerHTML = '<span class="n">'+String(i+1).padStart(2,"0")+(on?" runs":" skipped")+'</span>'+s.name;
+      d.innerHTML = '<span class="n">'+String(i+1).padStart(2,"0")+(on?" runs":" skipped")+'</span>'+sv(s,"name",cfg.side);
       matrix.appendChild(d);
     });
   }
-  cfg.events.forEach(function(e,idx){
-    const b = document.createElement("button");
-    b.className = "evt"; b.textContent = e.label;
-    b.setAttribute("aria-pressed", idx===0?"true":"false");
-    b.addEventListener("click", function(){
-      row.querySelectorAll(".evt").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
-      b.setAttribute("aria-pressed","true"); paint(e);
+  function rebuild(){
+    const events = cfg.events();
+    row.innerHTML = "";
+    events.forEach(function(e,idx){
+      const b = document.createElement("button");
+      b.className = "evt"; b.textContent = e.label;
+      b.setAttribute("aria-pressed", idx===0?"true":"false");
+      b.addEventListener("click", function(){
+        row.querySelectorAll(".evt").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+        b.setAttribute("aria-pressed","true"); paint(e);
+      });
+      row.appendChild(b);
     });
-    row.appendChild(b);
-  });
-  paint(cfg.events[0]);
+    document.getElementById(cfg.lede).textContent = cfg.lede_text();
+    paint(events[0]);
+  }
+  rebuild();
+  return { rebuild:rebuild };
 }
 
-wireTriggers({
-  row:"ci-evt", matrix:"ci-matrix", why:"ci-why", stages:CI_STAGES,
-  events:[
+const CI_EVENTS = {
+  gha:[
     { label:"push to feature/*", runs:["commit","event","checkout","lint","test"],
       why:"Fast feedback while you work. There is no reason to build and publish an image for a branch nobody will deploy, so the artifact stages stay out of the way and the run finishes in about a minute." },
     { label:"pull_request opened", runs:["checkout","lint","test","build","scan","integ"],
@@ -964,12 +1193,25 @@ wireTriggers({
       why:"The commit is now the truth of the project, so the artifact is published to the registry. Notice this is where CI ends. Publishing emits an event that delivery may choose to listen to, and that is the only connection between the two." },
     { label:"schedule: nightly", runs:["checkout","test","build","scan"],
       why:"Nothing in your code changed, so what is this for? Base images and dependencies change underneath you. A nightly run tells you that yesterday's green commit has a new critical CVE today." }
+  ],
+  jenkins:[
+    { label:"webhook: push to feature/*", runs:["commit","event","checkout","lint","test"],
+      why:"The forge posts to /github-webhook/ and the multibranch job for this branch builds. Same economics as anywhere else: no image for a branch nobody will deploy, so the run finishes in about a minute." },
+    { label:"pull request opened", runs:["checkout","lint","test","build","scan","integ"],
+      why:"The GitHub Branch Source plugin discovers pull requests and creates a PR-412 job for each one. That job posts a commit status back to the forge, which is what branch protection then requires. Jenkins is doing the work, the forge is still holding the gate." },
+    { label:"pull request updated", runs:["checkout","lint","test","build","scan","integ"],
+      why:"Every new commit on an open PR rebuilds, because the previous result described different code. Set disableConcurrentBuilds or a milestone step, or you will have three builds of the same branch racing each other to report a status." },
+    { label:"push to main", runs:["checkout","lint","test","build","scan","integ","publish"],
+      why:"The branch is now the truth of the project, so the artifact is published. Guard the publish stage with when { branch 'main' } rather than relying on a separate job, so there is exactly one Jenkinsfile describing the whole thing." },
+    { label:"pollSCM every 5 minutes", runs:["checkout","lint","test"],
+      why:"The legacy default, and worth understanding so you can argue against it. Jenkins asks the repository whether anything changed, on a timer, forever. You learn about a push up to five minutes late, and the controller generates constant load whether or not anyone pushed. Keep it only when the forge genuinely cannot reach your controller." },
+    { label:"cron: nightly H 2 * * *", runs:["checkout","test","build","scan"],
+      why:"Nothing in your code changed, so what is this for? Base images and dependencies change underneath you. Note the H: it tells Jenkins to hash this job to some minute within the hour rather than firing at exactly 02:00, so a hundred jobs do not all start at once." }
   ]
-});
+};
 
-wireTriggers({
-  row:"cd-evt", matrix:"cd-matrix", why:"cd-why", stages:CD_STAGES,
-  events:[
+const CD_EVENTS = {
+  gha:[
     { label:"ci.yml published a new digest", runs:["intake","dev","smoke","staging"],
       why:"The normal path. A successful integration run on main emits a workflow_run event carrying a digest, and delivery picks it up and walks it as far as staging. Production is deliberately not in this list: it needs its own decision." },
     { label:"tag v1.4.0", runs:["intake","dev","smoke","staging","approve","canary","observe"],
@@ -982,7 +1224,41 @@ wireTriggers({
       why:"A replica count or a feature flag changed, with the same digest. Delivery runs, CI does not, because no code changed. This is the clearest demonstration that the two systems are independent." },
     { label:"push to feature/*", runs:[],
       why:"Nothing. Delivery does not listen to branch pushes at all. If pushing code to a branch deploys something for you, the two systems are fused and you have lost the ability to deploy without building and to build without deploying." }
+  ],
+  argo:[
+    { label:"env repo commit", runs:["intake","dev","smoke","staging"],
+      why:"Integration finished by committing a digest into the environment repository and then stopped. A webhook tells the controller to refresh, it sees the Application is OutOfSync, and it converges. Nothing pushed into the cluster: the cluster pulled." },
+    { label:"the 3 minute reconcile loop", runs:["intake","dev"],
+      why:"Even with no webhook and no commit, the controller re-reads git on a timer and compares it to the live state. This is the part that has no equivalent in a push based pipeline: convergence is continuous, so a deploy is not an event so much as the moment the gap closed." },
+    { label:"someone edits the cluster by hand", runs:["intake","dev","observe"],
+      why:"A kubectl edit on a live Deployment makes the cluster disagree with git. With selfHeal on, the controller reverts it within minutes, logs the drift, and the emergency fix evaporates. That is the feature, and it is also the thing that surprises people most on their first week." },
+    { label:"manual sync of production", runs:["intake","approve","canary","observe"],
+      why:"Production has automated sync switched off, so it sits OutOfSync showing exactly which digest is waiting. A person clicks Sync, or merges the pull request against the environment repository, which is the better version because the approval ends up recorded in git." },
+    { label:"Image Updater finds a new digest", runs:["intake","dev","smoke","staging"],
+      why:"The optional path where the controller watches the registry itself and writes the new digest back to git. Convenient, and worth being deliberate about: now the registry can start a deployment, so registry access becomes deployment access." },
+    { label:"push to feature/*", runs:[],
+      why:"Nothing, and here it is structural rather than a matter of configuration. The controller only ever reads the environment repository. Your application branch could not deploy anything if it tried, which is exactly why CI never needs a kubeconfig." }
   ]
+};
+
+const trigCI = wireTriggers({
+  row:"ci-evt", matrix:"ci-matrix", why:"ci-why", stages:CI_STAGES, side:"ci", lede:"ci-lede",
+  events:function(){ return CI_EVENTS[ENGINE.ci]; },
+  lede_text:function(){
+    return ENGINE.ci === "jenkins"
+      ? "A webhook from the forge reaches the controller, a multibranch job scans the repository, and any branch carrying a Jenkinsfile gets built. Which stages run is decided inside the Jenkinsfile by when blocks rather than by the trigger, so one file describes every path through the build."
+      : "CI is event driven. Nothing watches your branch and nothing runs on a timer unless you asked it to. A git event arrives at the forge, the forge posts it to the CI system, and every workflow decides for itself whether the event matches its filters. When someone says the pipeline did not run, this is almost always where the answer is.";
+  }
+});
+
+const trigCD = wireTriggers({
+  row:"cd-evt", matrix:"cd-matrix", why:"cd-why", stages:CD_STAGES, side:"cd", lede:"cd-lede",
+  events:function(){ return CD_EVENTS[ENGINE.cd]; },
+  lede_text:function(){
+    return ENGINE.cd === "argo"
+      ? "Nothing here is triggered in the usual sense, which is the whole idea. A controller inside the cluster continuously compares the manifests in your environment repository against what is actually running, and closes any gap it finds. Integration pushes nothing: it writes a digest to git and stops. The cluster comes and gets it."
+      : "This is the question people get wrong. Delivery is not triggered by your code push. It is triggered by an artifact becoming available, or by someone or something deciding to move an artifact that already exists. The input is a digest, never a branch.";
+  }
 });
 
 /* =======================================================================
@@ -1155,6 +1431,28 @@ const CATALOG = [
 ];
 const CAT = {}; CATALOG.forEach(function(s){ CAT[s.id] = s; });
 
+/* delivery steps read differently depending on which CD engine is selected */
+const STEP_CMD_ALT = {
+  gha:{
+    syncdev:"helm upgrade --install payments ./chart --set image.digest=$DIGEST",
+    approval:"environment: production  (required reviewers)",
+    canary:"kubectl argo rollouts promote payments --step 10%",
+    full:"kubectl argo rollouts promote payments --full",
+    slo:"promtool check / alertmanager, plus a rollback runbook"
+  },
+  argo:{
+    syncdev:"argocd app sync payments-dev --prune",
+    approval:"argocd app sync payments-prod   (automated sync is off for prod)",
+    canary:"Rollout setWeight 10 + AnalysisTemplate, run by the controller",
+    full:"analysis passes, the controller completes the Rollout",
+    slo:"argocd app get payments-prod   (Synced / Healthy / selfHeal)"
+  }
+};
+function stepCmd(s){
+  const a = STEP_CMD_ALT[ENGINE.cd];
+  return (s.zone === "cd" && a && a[s.id]) ? a[s.id] : s.cmd;
+}
+
 const placed = { ci:[], cd:[] };
 const palList = document.getElementById("pal-list");
 const palSearch = document.getElementById("pal-search");
@@ -1165,10 +1463,10 @@ function paintPalette(){
   const avail = CATALOG.filter(function(s){
     if(used.indexOf(s.id) !== -1) return false;
     if(!q) return true;
-    return (s.label+" "+s.cmd+" "+s.tags).toLowerCase().indexOf(q) !== -1;
+    return (s.label+" "+stepCmd(s)+" "+s.tags).toLowerCase().indexOf(q) !== -1;
   });
   const matchedButPlaced = q ? CATALOG.filter(function(s){
-    return used.indexOf(s.id) !== -1 && (s.label+" "+s.cmd+" "+s.tags).toLowerCase().indexOf(q) !== -1;
+    return used.indexOf(s.id) !== -1 && (s.label+" "+stepCmd(s)+" "+s.tags).toLowerCase().indexOf(q) !== -1;
   }) : [];
   document.getElementById("pal-meta").textContent =
     avail.length+" of "+CATALOG.length+" steps available"+(q?" matching \""+q+"\"":"")+
@@ -1185,7 +1483,7 @@ function paintPalette(){
     const d = document.createElement("div");
     d.className = "step"; d.dataset.id = s.id; d.dataset.kind = s.zone;
     if(s.trap) d.dataset.trap = "true";
-    d.innerHTML = '<span class="sl"><span class="grip" aria-hidden="true">&#8942;&#8942;</span>'+s.label+'</span><span class="sc2">'+s.cmd+'</span>'+
+    d.innerHTML = '<span class="sl"><span class="grip" aria-hidden="true">&#8942;&#8942;</span>'+s.label+'</span><span class="sc2">'+stepCmd(s)+'</span>'+
       '<span class="srow"><span class="cost">'+s.cost+'s</span>'+
       '<button class="btn sm" data-add="ci">+ integration</button>'+
       '<button class="btn sm" data-add="cd">+ delivery</button></span>';
@@ -1216,7 +1514,7 @@ function paintZones(){
       if(s.trap) d.dataset.trap = "true";
       d.innerHTML = '<div class="pz">'+
         '<span class="ord">'+String(idx+1).padStart(2,"0")+'</span>'+
-        '<span><span class="sl"><span class="grip" aria-hidden="true">&#8942;&#8942;</span>'+s.label+'</span><span class="sc2">'+s.cmd+'</span></span>'+
+        '<span><span class="sl"><span class="grip" aria-hidden="true">&#8942;&#8942;</span>'+s.label+'</span><span class="sc2">'+stepCmd(s)+'</span></span>'+
         '<span class="mini">'+
           '<button data-mv="-1" aria-label="Move up" title="Move up">&uarr;</button>'+
           '<button data-mv="1" aria-label="Move down" title="Move down">&darr;</button>'+
@@ -1400,7 +1698,9 @@ function validate(){
   if(placed.cd.indexOf("rebuild") !== -1) add("err","You are rebuilding in the delivery job",
     "This is the most expensive mistake on the board. A second build produces a different digest, so whatever staging approved is not what production runs. Promote the digest instead.");
   if(placed.cd.indexOf("direct") !== -1) add("err","Setting the image directly on production",
-    "Two problems: the tag is latest, so you cannot tell what is running, and the change exists only in the cluster, so the next reconcile or the next person undoes it silently. Write the desired state down.");
+    ENGINE.cd === "argo"
+      ? "With a controller reconciling this cluster, you can watch this one fail in real time: selfHeal notices the live state no longer matches git and reverts your change within minutes. The cluster is not where you edit production. The environment repository is."
+      : "Two problems: the tag is latest, so you cannot tell what is running, and the change exists only in the cluster, so the next reconcile or the next person undoes it silently. Write the desired state down.");
   if(all.indexOf("keys") !== -1) add("err","Static cloud keys in the job",
     "A long lived secret in a workflow is readable by anything that can run the workflow and is almost never rotated. Use OIDC federation and the token expires in minutes, scoped to this repository.");
 
@@ -1503,7 +1803,7 @@ document.getElementById("btn-runmine").addEventListener("click", async function(
     for(const id of placed[z]){
       await sl(220); if(my !== bldRun) return;
       const s = CAT[id];
-      w("cmd", s.cmd);
+      w("cmd", stepCmd(s));
       t += s.cost;
       const missing = s.needs.filter(function(n){ return placed[z].indexOf(n) === -1 || placed[z].indexOf(n) > placed[z].indexOf(id); });
       if(missing.length){
@@ -1618,12 +1918,117 @@ function cdYaml(){
   return y;
 }
 
+function jenkinsfile(){
+  const L = G("o-lang").value;
+  const img = L === "go" ? "golang:1.23" : L === "node" ? "node:22" : "python:3.12";
+  const lint = L === "go" ? "golangci-lint run ./..." : L === "node" ? "npx eslint . --max-warnings 0" : "uv run ruff check .";
+  const test = L === "go" ? "go test ./... -race -coverprofile=cover.out" : L === "node" ? "npx vitest run --coverage.enabled" : "uv run pytest --cov=src --cov-fail-under=80";
+  let y = "";
+  y += "// integration only. this file never deploys anything.\n";
+  y += "pipeline {\n";
+  if(G("o-runner").value === "arc"){
+    y += "  // an agent pod per build, destroyed afterwards. the equivalent of a\n";
+    y += "  // hosted runner, and the cure for 'it only fails on agent-03'.\n";
+    y += "  agent {\n    kubernetes {\n      yaml '''\n        spec:\n          serviceAccountName: payments-ci   # IRSA, so no stored AWS key\n          containers:\n          - name: build\n            image: "+img+"\n            command: ['sleep']\n            args: ['infinity']\n      '''\n    }\n  }\n";
+  } else {
+    y += "  agent { label 'linux' }\n";
+  }
+  y += "\n  options {\n";
+  if(G("o-cancel").checked)
+    y += "    // a newer commit makes the in-flight build pointless\n    disableConcurrentBuilds(abortPrevious: true)\n";
+  y += "    timeout(time: 30, unit: 'MINUTES')\n  }\n\n";
+  y += "  environment {\n    SHA = \"${env.GIT_COMMIT}\"\n    ECR = '1234.dkr.ecr.ap-south-1.amazonaws.com'\n  }\n\n";
+  y += "  stages {\n";
+  if(G("o-lint").checked)
+    y += "    stage('Lint') {\n      steps { sh '"+lint+"' }\n    }\n";
+  if(G("o-test").checked){
+    y += "    stage('Test') {\n      steps { sh '"+test+"' }\n";
+    y += "      post { always { junit 'report.xml' } }\n    }\n";
+  }
+  if(G("o-build").checked){
+    y += "    stage('Build') {\n";
+    y += "      // the tag is the commit. never latest.\n";
+    y += "      steps { sh 'docker buildx build -t $ECR/payments:$SHA .' }\n    }\n";
+    if(G("o-scan").checked)
+      y += "    stage('Scan') {\n      steps { sh 'trivy image --severity HIGH,CRITICAL --exit-code 1 $ECR/payments:$SHA' }\n    }\n";
+    if(G("o-sign").checked)
+      y += "    stage('Sign') {\n      steps {\n        sh 'syft $ECR/payments:$SHA -o spdx-json > sbom.json'\n        sh 'cosign sign --yes $ECR/payments@$(crane digest $ECR/payments:$SHA)'\n      }\n    }\n";
+    y += "    stage('Publish') {\n";
+    y += "      when { branch 'main' }   // feature branches build, only main publishes\n";
+    y += "      steps { sh 'docker push $ECR/payments:$SHA' }\n    }\n";
+  }
+  y += "  }\n\n";
+  y += "  post {\n    cleanup { cleanWs() }\n  }\n}\n";
+  y += "\n// integration ends here. the published digest is the only output.\n";
+  return y;
+}
+
+function argoManifests(){
+  let y = "";
+  y += "# delivery is not a job. it is two resources the cluster reconciles.\n";
+  y += "# nothing in CI holds a kubeconfig.\n\n";
+  y += "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: payments-prod\n  namespace: argocd\nspec:\n";
+  y += "  project: payments\n  source:\n";
+  y += "    repoURL: git@github.com:blue/payments-env.git   # the env repo, not the code repo\n";
+  y += "    path: envs/prod\n    targetRevision: main\n";
+  y += "  destination:\n    server: https://kubernetes.default.svc\n    namespace: payments\n";
+  y += "  syncPolicy:\n";
+  if(G("o-approve").checked){
+    y += "    # no automated block here on purpose: production stays OutOfSync\n";
+    y += "    # until a person syncs it, or merges the PR against the env repo.\n";
+    y += "    syncOptions: [CreateNamespace=true]\n";
+  } else {
+    y += "    automated:\n      prune: true      # anything not in git is deleted\n      selfHeal: true   # hand edits to the cluster get reverted\n";
+  }
+  if(G("o-dev").checked){
+    y += "\n---\n# dev, by contrast, converges on its own the moment CI commits a digest\n";
+    y += "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: payments-dev\n  namespace: argocd\nspec:\n";
+    y += "  project: payments\n  source:\n    repoURL: git@github.com:blue/payments-env.git\n    path: envs/dev\n    targetRevision: main\n";
+    y += "  destination:\n    server: https://kubernetes.default.svc\n    namespace: payments-dev\n";
+    y += "  syncPolicy:\n    automated:\n      prune: true\n      selfHeal: true\n";
+  }
+  if(G("o-canary").checked){
+    y += "\n---\n# progressive delivery is declared, not scripted\n";
+    y += "apiVersion: argoproj.io/v1alpha1\nkind: Rollout\nmetadata:\n  name: payments\nspec:\n  replicas: 6\n";
+    y += "  strategy:\n    canary:\n";
+    y += "      steps:\n";
+    y += "        - setWeight: 10\n";
+    y += "        - analysis:\n            templates: [{ templateName: error-rate }]\n";
+    y += "        - setWeight: 50\n";
+    y += "        - analysis:\n            templates: [{ templateName: error-rate }]\n";
+    y += "        - setWeight: 100\n";
+    y += "  template:\n    spec:\n      containers:\n        - name: api\n          image: payments@sha256:7c4e1f0a   # a digest, never a tag\n";
+    y += "\n---\n# without this template the steps above are just a slow deploy\n";
+    y += "apiVersion: argoproj.io/v1alpha1\nkind: AnalysisTemplate\nmetadata:\n  name: error-rate\nspec:\n";
+    y += "  metrics:\n    - name: error-rate\n      interval: 60s\n      failureLimit: 1\n";
+    y += "      successCondition: result[0] < 0.005\n";
+    y += "      provider:\n        prometheus:\n          address: http://prometheus.monitoring:9090\n";
+    y += "          query: |\n            sum(rate(http_requests_total{job=\"payments\",code=~\"5..\"}[2m]))\n            / sum(rate(http_requests_total{job=\"payments\"}[2m]))\n";
+  }
+  if(G("o-smoke").checked){
+    y += "\n# the smoke test stays in CI's hands: it is a job that curls the dev URL\n";
+    y += "# after the Application reports Healthy, then commits the digest to envs/staging.\n";
+  }
+  return y;
+}
+
+function fileName(which){
+  if(which === "ci") return ENGINE.ci === "jenkins" ? "Jenkinsfile" : ".github/workflows/ci.yml";
+  return ENGINE.cd === "argo" ? "argocd/payments.yaml" : ".github/workflows/cd.yml";
+}
+function fileBody(which){
+  if(which === "ci") return ENGINE.ci === "jenkins" ? jenkinsfile() : ciYaml();
+  return ENGINE.cd === "argo" ? argoManifests() : cdYaml();
+}
+
 let whichFile = "ci";
 function paintYaml(){
-  const raw = whichFile === "ci" ? ciYaml() : cdYaml();
+  G("ft-ci").textContent = fileName("ci");
+  G("ft-cd").textContent = fileName("cd");
+  const raw = fileBody(whichFile);
   const esc = raw.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   document.getElementById("yaml-out").innerHTML = esc.split("\n").map(function(line){
-    if(/^\s*#/.test(line)) return '<span class="c">'+line+'</span>';
+    if(/^\s*(#|\/\/)/.test(line)) return '<span class="c">'+line+'</span>';
     return line.replace(/^(\s*-?\s*)([A-Za-z0-9_.-]+)(:)/, '$1<span class="k">$2</span>$3');
   }).join("\n");
 }
@@ -1633,7 +2038,7 @@ G("ft-ci").addEventListener("click", function(){ whichFile="ci"; G("ft-ci").setA
 G("ft-cd").addEventListener("click", function(){ whichFile="cd"; G("ft-cd").setAttribute("aria-pressed","true"); G("ft-ci").setAttribute("aria-pressed","false"); paintYaml(); });
 G("btn-copy").addEventListener("click", function(){
   const b = this;
-  navigator.clipboard.writeText(whichFile==="ci"?ciYaml():cdYaml()).then(function(){
+  navigator.clipboard.writeText(fileBody(whichFile)).then(function(){
     b.textContent = "Copied"; setTimeout(function(){ b.textContent = "Copy this file"; }, 1400);
   }).catch(function(){
     b.textContent = "Select the text to copy"; setTimeout(function(){ b.textContent = "Copy this file"; }, 2200);
@@ -1758,6 +2163,14 @@ const QUIZ = [
     opts:["Builds are less reliable than linters","Linters need the image","The cheapest gates should fail first, so a formatting error does not cost you a full image build","Build caching only works after linting"],
     a:2,
     why:"Gate ordering is economics. Lint in 35 seconds, tests in 95, build in 110, integration in 160. In ascending order a trivial mistake costs 35 seconds instead of six minutes, and nothing else changes." },
+  { q:"A Jenkins job uses pollSCM('H/5 * * * *'). What is the argument for replacing it with a webhook?",
+    opts:["Polling cannot detect merges","Webhooks are required for multibranch jobs","Polling adds up to five minutes of latency and loads the repository on a timer whether or not anything changed","Polling cannot report commit statuses"],
+    a:2,
+    why:"Polling works, which is why so much of it survives. It just asks a question nobody needed asked, on a schedule, forever, and tells you about a push late. Keep pollSCM only where the forge genuinely cannot reach your controller." },
+  { q:"With Argo CD reconciling a cluster, someone runs kubectl set image on a production Deployment to fix an incident. What happens?",
+    opts:["The change sticks until the next deploy","Argo CD reverts it, because the live state no longer matches git","Argo CD marks the app Degraded and stops reconciling","Nothing, Argo CD only watches its own namespace"],
+    a:1,
+    why:"With selfHeal on, the controller corrects the drift within minutes and the emergency fix disappears. That is the feature rather than a bug: the repository is the control surface, so the fix has to go through git. It feels slow exactly once." },
   { q:"A canary at 10% shows a 4% error rate against a 0.03% baseline. What should delivery do?",
     opts:["Hold at 10% and page someone","Continue to 50% for a larger sample","Abort and shift traffic back to the previous digest automatically","Log a warning and complete the rollout"],
     a:2,
@@ -1792,6 +2205,36 @@ QUIZ.forEach(function(item, qi){
   d.appendChild(expl);
   quizEl.appendChild(d);
 });
+
+/* =======================================================================
+   10. THE STACK SWITCH
+   Everything above is written against ENGINE, so one handler repaints
+   the whole page. The stages never move: only the machinery under them.
+   ======================================================================= */
+function onEngineChange(){
+  ENGINE.ci = document.getElementById("eng-ci").value;
+  ENGINE.cd = document.getElementById("eng-cd").value;
+
+  document.getElementById("stack-note").innerHTML =
+    "<b>"+ENGINE_NAME[ENGINE.ci]+" for integration, "+ENGINE_NAME[ENGINE.cd]+" for delivery.</b> "+
+    STACK_NOTES[ENGINE.ci+"|"+ENGINE.cd];
+
+  document.getElementById("yaml-lede").textContent =
+    (ENGINE.cd === "argo"
+      ? "Separate systems means separate files, and with a pull based controller they are not even the same kind of thing. The integration file reacts to code events and ends by publishing a digest. Delivery is not a job at all: it is a set of resources the cluster reconciles, so what you are looking at is desired state rather than a sequence of steps."
+      : "Separate triggers means separate workflows. The integration file reacts to code events and ends by publishing a digest. The delivery file reacts to a published digest or a human asking for a promotion, and never builds anything.")
+    + " Toggle steps on the left and both files rewrite themselves.";
+
+  boardCI.reset(); boardCI.refresh();
+  boardCD.reset(); boardCD.refresh();
+  trigCI.rebuild(); trigCD.rebuild();
+  paintYaml();
+  paintAll();
+  document.getElementById("findings").innerHTML = "";
+}
+document.getElementById("eng-ci").addEventListener("change", onEngineChange);
+document.getElementById("eng-cd").addEventListener("change", onEngineChange);
+onEngineChange();
 </script>
 </body>
 </html>
