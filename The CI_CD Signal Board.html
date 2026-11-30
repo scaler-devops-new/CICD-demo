@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The CI/CD Signal Board</title>
+<style>
+  :root{
+    --ink:#1B2130;
+    --ink2:#232B3D;
+    --ink3:#2B344A;
+    --rail:#3B4661;
+    --rail-soft:#2F3850;
+    --paper:#E9ECF3;
+    --muted:#95A2BF;
+    --dim:#6B789A;
+    --go:#3FB96B;
+    --motion:#58B8D6;
+    --wait:#F0A63C;
+    --stop:#E25555;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--ink);color:var(--paper);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1140px;margin:0 auto;padding:28px 20px 72px}
+  a{color:var(--motion)}
+
+  .mast{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 28px;margin-bottom:22px}
+  .mast h1{font-family:var(--mono);font-size:clamp(21px,3.2vw,32px);font-weight:600;letter-spacing:-0.02em;margin:0;line-height:1.1}
+  .mast h1 .slash{color:var(--dim)}
+  .mast p{margin:0;color:var(--muted);max-width:50ch;font-size:15px}
+  .lamp-key{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .lamp-key span{display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+  .dot.idle{background:var(--rail)} .dot.motion{background:var(--motion)}
+  .dot.go{background:var(--go)} .dot.wait{background:var(--wait)} .dot.stop{background:var(--stop)}
+
+  .tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--rail-soft);margin-bottom:24px}
+  .tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font-family:var(--sans);font-size:14.5px;font-weight:500;padding:10px 14px;cursor:pointer;margin-bottom:-1px}
+  .tab:hover{color:var(--paper)}
+  .tab[aria-selected="true"]{color:var(--paper);border-bottom-color:var(--motion)}
+  .tab:focus-visible{outline:2px solid var(--motion);outline-offset:2px;border-radius:3px}
+  .tab .tnum{font-family:var(--mono);font-size:11px;color:var(--dim);margin-right:6px}
+  .view{display:none} .view.on{display:block}
+
+  .board{border:1px solid var(--rail-soft);border-radius:4px;background:var(--ink2);overflow:hidden}
+  .board-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--rail-soft);background:var(--ink3)}
+  .ctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  button.btn{appearance:none;font-family:var(--sans);font-size:13.5px;font-weight:600;border:1px solid var(--rail);background:var(--ink2);color:var(--paper);padding:7px 13px;border-radius:3px;cursor:pointer}
+  button.btn:hover:not(:disabled){border-color:var(--motion);color:#fff}
+  button.btn:disabled{opacity:.4;cursor:not-allowed}
+  button.btn.primary{background:var(--motion);border-color:var(--motion);color:#0E1420}
+  button.btn.primary:hover:not(:disabled){background:#72c8e2}
+  button.btn.go{background:var(--go);border-color:var(--go);color:#0E1420}
+  button.btn.stop{background:var(--stop);border-color:var(--stop);color:#1a0b0b}
+  button.btn.sm{font-size:12px;padding:4px 8px;font-weight:500}
+  button.btn:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+  .field{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+  select,input[type=text],input[type=search]{font-family:var(--mono);font-size:12.5px;background:var(--ink);color:var(--paper);border:1px solid var(--rail);border-radius:3px;padding:6px 8px}
+  select:focus-visible,input:focus-visible{outline:2px solid var(--motion);outline-offset:1px}
+
+  .phases{display:grid;gap:1px;background:var(--rail-soft)}
+  .phases.c2{grid-template-columns:repeat(2,1fr)}
+  .phases.c3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:860px){.phases.c2,.phases.c3{grid-template-columns:1fr}}
+  .phase{background:var(--ink2);padding:12px 12px 14px}
+  .phase-label{font-family:var(--mono);font-size:11.5px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .phase-label b{color:var(--muted);font-weight:500}
+  .track{display:flex;flex-direction:column;gap:5px}
+  .node{display:grid;grid-template-columns:28px 11px 1fr;align-items:center;gap:9px;background:var(--ink);border:1px solid var(--rail-soft);border-left:2px solid var(--rail);border-radius:3px;padding:7px 9px;cursor:pointer;text-align:left;width:100%;font-family:var(--sans);color:var(--muted);font-size:13.5px}
+  .node:hover{border-color:var(--rail);color:var(--paper)}
+  .node:focus-visible{outline:2px solid var(--motion);outline-offset:1px}
+  .node .num{font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .node .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .node[data-state=motion]{border-left-color:var(--motion);color:var(--paper);background:#1F2A38}
+  .node[data-state=go]{border-left-color:var(--go);color:var(--paper)}
+  .node[data-state=wait]{border-left-color:var(--wait);color:var(--paper);background:#2A2416}
+  .node[data-state=stop]{border-left-color:var(--stop);color:var(--paper);background:#2B1A1C}
+  .node[data-state=skip]{opacity:.38}
+  .node[aria-current=true]{box-shadow:inset 0 0 0 1px var(--rail)}
+  .node .lamp{width:11px;height:11px;border-radius:50%;background:var(--rail);flex:none}
+  .node[data-state=motion] .lamp{background:var(--motion);animation:pulse 1s ease-in-out infinite}
+  .node[data-state=go] .lamp{background:var(--go)}
+  .node[data-state=wait] .lamp{background:var(--wait);animation:pulse 1.4s ease-in-out infinite}
+  .node[data-state=stop] .lamp{background:var(--stop)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  @media(prefers-reduced-motion:reduce){.node .lamp{animation:none!important}}
+
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1px;background:var(--rail-soft);border-top:1px solid var(--rail-soft)}
+  @media(max-width:860px){.split{grid-template-columns:1fr}}
+  .pane{background:var(--ink2);padding:16px 16px 18px;min-width:0}
+  .pane h3{margin:0 0 3px;font-size:17px;font-weight:600;letter-spacing:-0.01em}
+  .pane .runs-on{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-bottom:14px}
+  .detail dt{font-size:12.5px;color:var(--motion);font-weight:600;margin-top:13px}
+  .detail dd{margin:3px 0 0;font-size:14px;color:var(--paper)}
+  .detail dd.quiet{color:var(--muted)}
+  .detail code,.ic{font-family:var(--mono);font-size:12.5px;background:var(--ink);border:1px solid var(--rail-soft);border-radius:3px;padding:1px 4px}
+  .console{background:#141A26;font-family:var(--mono);font-size:12.5px;line-height:1.65;padding:12px 14px;height:402px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+  .console .l{display:block}
+  .console .cmd{color:var(--paper)} .console .cmd::before{content:"$ ";color:var(--motion)}
+  .console .out{color:var(--muted)} .console .ok{color:var(--go)}
+  .console .warn{color:var(--wait)} .console .err{color:var(--stop)}
+  .console .note{color:var(--motion);border-left:2px solid var(--rail);padding-left:8px;margin:4px 0}
+  .console .hdr{color:var(--dim);margin-top:8px}
+  .gate{border:1px solid var(--wait);background:#2A2416;border-radius:3px;padding:12px 14px;margin-top:14px}
+  .gate p{margin:0 0 10px;font-size:14px}
+  .gate.hidden{display:none}
+  .kpis{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--muted);padding:10px 14px;border-top:1px solid var(--rail-soft);background:var(--ink3)}
+  .kpis b{color:var(--paper);font-weight:600}
+
+  .lede{color:var(--muted);max-width:72ch;margin:0 0 20px;font-size:15px}
+  h2.sec{font-size:20px;font-weight:600;letter-spacing:-0.01em;margin:30px 0 6px}
+  h2.sec:first-child{margin-top:0}
+  .cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}
+  .box{border:1px solid var(--rail-soft);border-radius:4px;padding:14px;background:var(--ink2)}
+  .box h4{margin:0 0 6px;font-size:14.5px}
+  .box p{margin:0;font-size:13.5px;color:var(--muted)}
+  .box .tag{font-family:var(--mono);font-size:11px;color:var(--dim);display:block;margin-bottom:6px}
+  .handoff{border:1px solid var(--rail);border-left:3px solid var(--motion);background:var(--ink2);border-radius:3px;padding:14px 16px;margin:20px 0}
+  .handoff h4{margin:0 0 5px;font-size:15px}
+  .handoff p{margin:0;font-size:14px;color:var(--muted)}
+  .handoff .mono{font-family:var(--mono);font-size:12.5px;color:var(--go)}
+
+  .evt-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .evt{appearance:none;border:1px solid var(--rail);background:var(--ink2);color:var(--muted);font-family:var(--mono);font-size:12.5px;padding:8px 11px;border-radius:3px;cursor:pointer}
+  .evt:hover{color:var(--paper)}
+  .evt[aria-pressed=true]{background:var(--motion);border-color:var(--motion);color:#0E1420}
+  .evt:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+  .matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
+  .cell{border:1px solid var(--rail-soft);border-left:2px solid var(--rail);border-radius:3px;padding:8px 10px;font-size:13px;color:var(--dim);background:var(--ink2)}
+  .cell.yes{border-left-color:var(--go);color:var(--paper)}
+  .cell.no{opacity:.45}
+  .cell .n{font-family:var(--mono);font-size:10.5px;color:var(--dim);display:block}
+  .why{border:1px solid var(--rail-soft);border-left:2px solid var(--motion);background:var(--ink2);border-radius:3px;padding:14px;margin:14px 0 20px}
+  .why h4{margin:0 0 5px;font-size:14.5px}
+  .why p{margin:0;font-size:14px;color:var(--muted)}
+
+  /* branch protection */
+  .prot{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:1px;background:var(--rail-soft);border:1px solid var(--rail-soft);border-radius:4px;overflow:hidden}
+  @media(max-width:860px){.prot{grid-template-columns:1fr}}
+  .rules{background:var(--ink2);padding:16px}
+  .rules .rhead{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-bottom:10px}
+  .chk{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:13.5px;cursor:pointer}
+  .chk input{margin:3px 0 0;accent-color:var(--motion);flex:none}
+  .chk span small{display:block;color:var(--dim);font-size:11.5px;line-height:1.4}
+  .scen{background:var(--ink2);padding:16px}
+  .scen-list{display:flex;flex-direction:column;gap:7px}
+  .sc{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:1px solid var(--rail-soft);border-left:2px solid var(--rail);background:var(--ink);border-radius:3px;padding:9px 11px;text-align:left;cursor:pointer;color:var(--paper);font-family:var(--sans);font-size:13.5px;width:100%}
+  .sc:hover{border-color:var(--rail)}
+  .sc:focus-visible{outline:2px solid var(--motion);outline-offset:1px}
+  .sc .cmdline{font-family:var(--mono);font-size:11.5px;color:var(--dim);display:block;margin-top:2px}
+  .sc .verdict{font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:2px;white-space:nowrap}
+  .sc[data-v=blocked]{border-left-color:var(--stop)}
+  .sc[data-v=blocked] .verdict{background:#3A1E20;color:var(--stop)}
+  .sc[data-v=allowed]{border-left-color:var(--go)}
+  .sc[data-v=allowed] .verdict{background:#16281D;color:var(--go)}
+  .sc[data-v=risky]{border-left-color:var(--wait)}
+  .sc[data-v=risky] .verdict{background:#2E2718;color:var(--wait)}
+  .verdict-box{border:1px solid var(--rail-soft);border-left:2px solid var(--motion);background:var(--ink);border-radius:3px;padding:13px;margin-top:14px;font-size:14px}
+  .verdict-box h5{margin:0 0 6px;font-size:14px}
+  .verdict-box p{margin:0 0 8px;color:var(--muted)}
+  .verdict-box p:last-child{margin-bottom:0}
+  .verdict-box .teach{color:var(--paper);border-left:2px solid var(--rail);padding-left:9px;font-size:13.5px}
+
+  /* builder */
+  .bld{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:1px;background:var(--rail-soft);border:1px solid var(--rail-soft);border-radius:4px}
+  /* narrow panel: drop zones go first, so you can always see where you are dragging to */
+  @media(max-width:980px){
+    .bld{grid-template-columns:1fr}
+    .palette{order:2}
+    .zones{order:1}
+    .pal-list{max-height:300px}
+  }
+  .palette{background:var(--ink2);padding:14px;min-width:0}
+  .palette input[type=search]{width:100%;margin-bottom:4px}
+  .pal-meta{font-family:var(--mono);font-size:11px;color:var(--dim);margin:8px 0}
+  .pal-list{display:flex;flex-direction:column;gap:5px;max-height:430px;overflow-y:auto;padding-right:2px}
+  .step{border:1px solid var(--rail-soft);border-left:2px solid var(--rail);background:var(--ink);border-radius:3px;padding:8px 10px 8px 8px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  .step:active{cursor:grabbing}
+  .step .grip{display:inline-block;width:11px;color:var(--dim);font-size:13px;line-height:1;letter-spacing:1px;vertical-align:1px;margin-right:5px}
+  .step:hover .grip{color:var(--motion)}
+  .step:hover{border-color:var(--rail)}
+  .step .sl{font-size:13.5px;display:block}
+  .step .sc2{font-family:var(--mono);font-size:11px;color:var(--dim);display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .step .srow{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}
+  .step .cost{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .step[data-kind=ci]{border-left-color:var(--motion)}
+  .step[data-kind=cd]{border-left-color:var(--wait)}
+  .step[data-trap=true]{border-left-color:var(--stop)}
+  .step.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.9;width:270px;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+  .step.placed{cursor:grab}
+  .zones{background:var(--ink2);padding:14px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  @media(max-width:700px){.zones{grid-template-columns:1fr}}
+  .zone{border:1px dashed var(--rail);border-radius:3px;padding:10px;min-height:220px;background:var(--ink);transition:border-color .15s,background .15s}
+  .zone.over{border-color:var(--motion);background:#1C2735}
+  /* while a drag is in flight, make both targets obvious */
+  body.dragging .zone{border-color:var(--muted);background:#1A2130}
+  body.dragging{cursor:grabbing}
+  @media(prefers-reduced-motion:reduce){.zone{transition:none}}
+  .zone h4{margin:0 0 2px;font-size:14px}
+  .zone .zsub{font-family:var(--mono);font-size:11px;color:var(--dim);margin-bottom:10px}
+  .zone .zlist{display:flex;flex-direction:column;gap:5px;min-height:40px}
+  .zone .empty{font-size:12.5px;color:var(--dim);padding:14px 4px;text-align:center}
+  .drop-line{height:2px;background:var(--motion);border-radius:2px;margin:1px 0}
+  .pz{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center}
+  .pz .ord{font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .mini{display:flex;gap:3px}
+  .mini button{appearance:none;border:1px solid var(--rail-soft);background:var(--ink2);color:var(--muted);border-radius:2px;width:22px;height:22px;font-size:12px;line-height:1;cursor:pointer;padding:0}
+  .mini button:hover{color:var(--paper);border-color:var(--rail)}
+  .mini button:focus-visible{outline:2px solid var(--motion);outline-offset:1px}
+  .findings{display:flex;flex-direction:column;gap:7px;margin-top:14px}
+  .f{border:1px solid var(--rail-soft);border-left:2px solid var(--rail);background:var(--ink2);border-radius:3px;padding:10px 12px;font-size:13.5px}
+  .f b{display:block;font-size:12px;font-family:var(--mono);margin-bottom:3px}
+  .f.err{border-left-color:var(--stop)} .f.err b{color:var(--stop)}
+  .f.warn{border-left-color:var(--wait)} .f.warn b{color:var(--wait)}
+  .f.good{border-left-color:var(--go)} .f.good b{color:var(--go)}
+  .f p{margin:0;color:var(--muted)}
+  .costbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .costbar div{border:1px solid var(--rail-soft);border-radius:3px;padding:10px;background:var(--ink2)}
+  .costbar span{display:block;font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .costbar b{font-size:15px;font-weight:600}
+
+  pre.yaml{margin:0;background:#141A26;font-family:var(--mono);font-size:12.5px;line-height:1.6;padding:14px;overflow:auto;max-height:640px;color:var(--paper)}
+  pre.yaml .c{color:var(--dim)}
+  pre.yaml .k{color:var(--motion)}
+  .build{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:1px;background:var(--rail-soft);border:1px solid var(--rail-soft);border-radius:4px;overflow:hidden}
+  @media(max-width:860px){.build{grid-template-columns:1fr}}
+  .opts{background:var(--ink2);padding:16px}
+  .opts h4{margin:16px 0 8px;font-size:12.5px;color:var(--motion)}
+  .opts h4:first-child{margin-top:0}
+  .yaml-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:var(--ink3);border-bottom:1px solid var(--rail-soft);font-family:var(--mono);font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .file-tabs{display:flex;gap:4px}
+  .file-tabs button{appearance:none;background:var(--ink);border:1px solid var(--rail-soft);color:var(--muted);font-family:var(--mono);font-size:11.5px;padding:5px 9px;border-radius:2px;cursor:pointer}
+  .file-tabs button[aria-pressed=true]{background:var(--motion);border-color:var(--motion);color:#0E1420}
+
+  .strat-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .traffic{border:1px solid var(--rail-soft);border-radius:4px;background:var(--ink2);padding:16px}
+  .bar{height:30px;display:flex;border-radius:3px;overflow:hidden;border:1px solid var(--rail-soft);background:var(--ink)}
+  .bar i{display:block;transition:width .6s cubic-bezier(.4,0,.2,1);height:100%}
+  @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+  .bar i.old{background:var(--rail)} .bar i.new{background:var(--go)}
+  .bar i.gap{background:repeating-linear-gradient(45deg,#2B1A1C,#2B1A1C 6px,var(--ink) 6px,var(--ink) 12px)}
+  .bar-key{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:9px}
+  .ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+  .ledger div{border:1px solid var(--rail-soft);border-radius:3px;padding:10px;background:var(--ink)}
+  .ledger span{display:block;font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .ledger b{font-size:14px;font-weight:600}
+  .promo{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}
+  .env{border:1px solid var(--rail-soft);border-radius:4px;background:var(--ink2);padding:14px}
+  .env h4{margin:0 0 2px;font-size:15px}
+  .env .sha{font-family:var(--mono);font-size:12px}
+  .env .meta{font-size:12.5px;color:var(--muted);margin-top:8px}
+
+  .q{border:1px solid var(--rail-soft);border-radius:4px;background:var(--ink2);padding:16px;margin-bottom:12px}
+  .q .stem{font-size:15px;font-weight:500;margin:0 0 10px}
+  .q .stem i{font-family:var(--mono);font-size:11.5px;color:var(--dim);font-style:normal;display:block;margin-bottom:4px}
+  .opt{display:block;width:100%;text-align:left;border:1px solid var(--rail-soft);background:var(--ink);color:var(--paper);font-family:var(--sans);font-size:14px;padding:9px 12px;border-radius:3px;margin-bottom:6px;cursor:pointer}
+  .opt:hover:not(:disabled){border-color:var(--rail)}
+  .opt:focus-visible{outline:2px solid var(--motion);outline-offset:1px}
+  .opt.right{border-color:var(--go);background:#16281D}
+  .opt.wrong{border-color:var(--stop);background:#2B1A1C}
+  .opt:disabled{cursor:default}
+  .expl{font-size:13.5px;color:var(--muted);border-left:2px solid var(--rail);padding-left:10px;margin-top:10px}
+  .expl.hidden{display:none}
+  .score{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:14px}
+  footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--rail-soft);color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="mast">
+    <div>
+      <h1>git init <span class="slash">&rsaquo;&rsaquo;</span> production</h1>
+      <p>Two separate machines, not one. Integration proves a commit and hands over an artifact. Delivery takes that artifact to users. Run each one, break it, and build your own.</p>
+    </div>
+    <div class="lamp-key">
+      <span><i class="dot idle"></i>idle</span>
+      <span><i class="dot motion"></i>running</span>
+      <span><i class="dot go"></i>passed</span>
+      <span><i class="dot wait"></i>waiting on a human</span>
+      <span><i class="dot stop"></i>failed</span>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-view="ci"><span class="tnum">01</span>Integration</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="prot"><span class="tnum">02</span>Branch protection</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="cd"><span class="tnum">03</span>Delivery</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="bld"><span class="tnum">04</span>Assemble your own</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="yaml"><span class="tnum">05</span>Workflow files</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="ship"><span class="tnum">06</span>Rollout strategy</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="quiz"><span class="tnum">07</span>Check yourself</button>
+  </div>
+
+  <!-- ================= CI ================= -->
+  <section class="view on" id="view-ci" role="tabpanel">
+    <h2 class="sec">What starts continuous integration</h2>
+    <p class="lede">CI is event driven. Nothing watches your branch and nothing runs on a timer unless you asked it to. A git event arrives at the forge, the forge posts it to the CI system, and every workflow decides for itself whether the event matches its filters. When someone says the pipeline did not run, this is almost always where the answer is.</p>
+    <div class="evt-row" id="ci-evt"></div>
+    <div class="why" id="ci-why"></div>
+    <div class="matrix" id="ci-matrix"></div>
+
+    <h2 class="sec">Run integration</h2>
+    <p class="lede">Nine stages, two machines. It ends the moment a tested, scanned, signed artifact exists in a registry. Nothing here deploys anything.</p>
+    <div class="board" id="board-ci"></div>
+
+    <div class="handoff">
+      <h4>Where CI stops</h4>
+      <p>The output of integration is one immutable thing: <span class="mono">payments@sha256:7c4e1f0a...a91</span>, built from commit <span class="mono">9f2c1ab</span>, scanned and signed. It is running in exactly zero environments. Deciding to move it is a different system with a different trigger, which is the next board.</p>
+    </div>
+
+    <div class="cols3">
+      <div class="box"><span class="tag">definition</span><h4>Continuous integration</h4><p>Everyone merges into one shared branch often, and every merge is proven by an automated build and test run. It is a team habit that tooling enforces, not a product you install.</p></div>
+      <div class="box"><span class="tag">definition</span><h4>Continuous delivery</h4><p>Every commit that passes CI yields an artifact that is ready to release, and getting it to production takes one approval. Delivery is about readiness, not speed.</p></div>
+      <div class="box"><span class="tag">definition</span><h4>Continuous deployment</h4><p>No approval. Passing the gates is the decision. You earn this with small changes, real monitoring and fast rollback, which is why most teams deliberately stop at delivery.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= BRANCH PROTECTION ================= -->
+  <section class="view" id="view-prot" role="tabpanel">
+    <h2 class="sec">CI only matters if the branch is protected</h2>
+    <p class="lede">A green pipeline that nobody is required to pass is a suggestion. Branch protection is what converts your checks into a condition of merging. Turn rules on and off on the left, then try to merge on the right and see what the forge allows. Every scenario here is one that happens on real teams.</p>
+    <div class="prot">
+      <div class="rules" id="rules">
+        <div class="rhead">ruleset on: main</div>
+      </div>
+      <div class="scen">
+        <div class="rhead" style="font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-bottom:10px">attempts against main</div>
+        <div class="scen-list" id="scen-list"></div>
+        <div class="verdict-box" id="verdict">
+          <h5>Pick an attempt</h5>
+          <p>Each one is evaluated against the rules you have switched on, in the order the forge evaluates them.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cols3">
+      <div class="box"><span class="tag">the subtle one</span><h4>Require branches to be up to date</h4><p>Two pull requests can each be green on their own and broken together. Your branch was tested against an older main, so nothing ever tested the combination. This rule forces a rebase and a re-run before merging.</p></div>
+      <div class="box"><span class="tag">the scaling fix</span><h4>Merge queue</h4><p>Up to date branches do not scale: on a busy repository every merge invalidates every other PR and people rebase all day. A merge queue batches PRs, tests each batch against the real target, and merges only what passes.</p></div>
+      <div class="box"><span class="tag">the one people skip</span><h4>Apply to administrators</h4><p>A rule that admins bypass protects you from juniors and not from incidents. Most pipeline related outages involve someone with permissions taking a shortcut while under pressure.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= CD ================= -->
+  <section class="view" id="view-cd" role="tabpanel">
+    <h2 class="sec">What starts continuous delivery</h2>
+    <p class="lede">This is the question people get wrong. Delivery is not triggered by your code push. It is triggered by an artifact becoming available, or by someone or something deciding to move an artifact that already exists. The input is a digest, never a branch.</p>
+    <div class="evt-row" id="cd-evt"></div>
+    <div class="why" id="cd-why"></div>
+    <div class="matrix" id="cd-matrix"></div>
+
+    <h2 class="sec">Run delivery</h2>
+    <p class="lede">Starting from <span class="ic">payments@sha256:7c4e1f0a...a91</span>, already built and already proven. Nothing in this board compiles anything. Watch for the amber lamp: it stops and genuinely waits for you.</p>
+    <div class="board" id="board-cd"></div>
+
+    <div class="handoff">
+      <h4>Why keeping them separate matters in practice</h4>
+      <p>Independent systems mean you can redeploy yesterday's artifact without rebuilding it, roll back without reverting code, deploy the same digest to a new region without touching CI, and let a failing CI run block merges without taking production with it. If your only way to deploy is to push a commit, you do not have delivery, you have a build script with side effects.</p>
+    </div>
+  </section>
+
+  <!-- ================= BUILDER ================= -->
+  <section class="view" id="view-bld" role="tabpanel">
+    <h2 class="sec">Assemble your own pipeline</h2>
+    <p class="lede">Search the catalogue, drag steps into the integration job or the delivery job, and order them. Then check it. You are not being graded against one correct answer: the report tells you what your ordering would actually cost you, which steps cannot run where you put them, and which belong on the other side of the handoff. Three steps in the catalogue are traps.</p>
+    <div class="bld">
+      <div class="palette">
+        <input type="search" id="pal-search" placeholder="search steps: test, scan, argocd, cosign..." aria-label="Search pipeline steps">
+        <div class="pal-meta" id="pal-meta"></div>
+        <div class="pal-list" id="pal-list"></div>
+      </div>
+      <div class="zones">
+        <div class="zone" id="zone-ci" data-zone="ci">
+          <h4>Integration job</h4>
+          <div class="zsub">runs on a disposable runner</div>
+          <div class="zlist" id="zlist-ci"></div>
+        </div>
+        <div class="zone" id="zone-cd" data-zone="cd">
+          <h4>Delivery job</h4>
+          <div class="zsub">runs against clusters</div>
+          <div class="zlist" id="zlist-cd"></div>
+        </div>
+      </div>
+    </div>
+    <div class="ctrls" style="margin-top:14px">
+      <button class="btn primary" id="btn-check">Check my pipeline</button>
+      <button class="btn" id="btn-runmine">Run what I built</button>
+      <button class="btn" id="btn-preset">Load a sensible default</button>
+      <button class="btn" id="btn-clear">Clear both jobs</button>
+    </div>
+    <div class="costbar" id="costbar"></div>
+    <div class="findings" id="findings"></div>
+    <div class="console" id="bld-console" style="margin-top:14px;height:300px;border:1px solid var(--rail-soft);border-radius:3px"><span class="l hdr">// build a pipeline, then press Run what I built</span></div>
+  </section>
+
+  <!-- ================= YAML ================= -->
+  <section class="view" id="view-yaml" role="tabpanel">
+    <h2 class="sec">Two files, not one</h2>
+    <p class="lede">Separate triggers means separate workflows. The integration file reacts to code events and ends by publishing a digest. The delivery file reacts to a published digest or a human asking for a promotion, and never builds anything. Toggle steps and both files rewrite themselves.</p>
+    <div class="build">
+      <div class="opts">
+        <h4>Project</h4>
+        <label class="field" style="margin-bottom:8px">Language
+          <select id="o-lang"><option value="go" selected>Go</option><option value="node">Node</option><option value="python">Python</option></select>
+        </label>
+        <label class="field">Runner
+          <select id="o-runner"><option value="hosted">GitHub hosted</option><option value="arc" selected>self hosted, ARC on EKS</option></select>
+        </label>
+        <h4>In ci.yml</h4>
+        <label class="chk"><input type="checkbox" id="o-lint" checked><span>Lint and static analysis<small>fails in seconds, costs nothing</small></span></label>
+        <label class="chk"><input type="checkbox" id="o-test" checked><span>Unit tests with coverage gate<small>blocks the merge, not the deploy</small></span></label>
+        <label class="chk"><input type="checkbox" id="o-cancel" checked><span>Cancel superseded runs<small>a new push makes the old run pointless</small></span></label>
+        <label class="chk"><input type="checkbox" id="o-build" checked><span>Build a container image<small>tagged with the commit SHA</small></span></label>
+        <label class="chk"><input type="checkbox" id="o-scan" checked><span>Scan the image<small>HIGH and CRITICAL fail the job</small></span></label>
+        <label class="chk"><input type="checkbox" id="o-sign"><span>Sign and attach an SBOM<small>provenance for what you shipped</small></span></label>
+        <label class="chk"><input type="checkbox" id="o-oidc" checked><span>Push to ECR using OIDC<small>no long lived AWS keys in secrets</small></span></label>
+        <h4>In cd.yml</h4>
+        <label class="chk"><input type="checkbox" id="o-dev" checked><span>Deploy to dev on a new digest<small>triggered by the CI run finishing</small></span></label>
+        <label class="chk"><input type="checkbox" id="o-smoke" checked><span>Smoke test then promote staging<small>a minute of real traffic</small></span></label>
+        <label class="chk"><input type="checkbox" id="o-approve" checked><span>Require approval for prod<small>a GitHub environment rule</small></span></label>
+        <label class="chk"><input type="checkbox" id="o-canary"><span>Canary before full rollout<small>shift traffic, watch, then commit</small></span></label>
+      </div>
+      <div style="min-width:0">
+        <div class="yaml-head">
+          <div class="file-tabs">
+            <button id="ft-ci" aria-pressed="true">.github/workflows/ci.yml</button>
+            <button id="ft-cd" aria-pressed="false">.github/workflows/cd.yml</button>
+          </div>
+          <button class="btn sm" id="btn-copy">Copy this file</button>
+        </div>
+        <pre class="yaml" id="yaml-out"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SHIP ================= -->
+  <section class="view" id="view-ship" role="tabpanel">
+    <h2 class="sec">One artifact, many environments</h2>
+    <p class="lede">The image built from a commit is built once. Promoting it changes configuration, never code. If staging and production run different binaries, staging proved nothing.</p>
+    <div class="ctrls" style="margin-bottom:14px">
+      <button class="btn" id="btn-promote">Promote one step</button>
+      <button class="btn" id="btn-rebuild">Rebuild per environment</button>
+      <button class="btn" id="btn-promo-reset">Reset</button>
+    </div>
+    <div class="promo" id="promo"></div>
+    <div class="why" id="promo-why"></div>
+
+    <h2 class="sec">How the new version replaces the old</h2>
+    <p class="lede">Strategy is a trade between downtime, capacity cost and blast radius. Pick one and watch the traffic move.</p>
+    <div class="strat-row" id="strat-row"></div>
+    <div class="traffic">
+      <div class="bar" id="bar"><i class="old" style="width:100%"></i><i class="new" style="width:0"></i><i class="gap" style="width:0"></i></div>
+      <div class="bar-key">
+        <span><i class="dot" style="background:var(--rail)"></i>old version</span>
+        <span><i class="dot" style="background:var(--go)"></i>new version</span>
+        <span><i class="dot" style="background:var(--stop)"></i>serving nothing</span>
+      </div>
+      <div class="ledger" id="ledger"></div>
+      <p id="strat-note" style="font-size:14px;color:var(--muted);margin:16px 0 0"></p>
+    </div>
+  </section>
+
+  <!-- ================= QUIZ ================= -->
+  <section class="view" id="view-quiz" role="tabpanel">
+    <h2 class="sec">Check yourself</h2>
+    <p class="lede">Eight questions on the things people get wrong in interviews and in incidents. One attempt each, then the reasoning.</p>
+    <div id="quiz"></div>
+    <div class="score" id="score">0 of 8 answered</div>
+  </section>
+
+  <footer>Built as a teaching aid. Every command, rule and gate on this board maps to something you can run for real.</footer>
+</div>
+
+<script>
+"use strict";
+
+const SHA = "9f2c1ab";
+const DIGEST = "sha256:7c4e1f0a...a91";
+
+/* =======================================================================
+   1. STAGE MODELS, one per system
+   ======================================================================= */
+const CI_STAGES = [
+  { id:"commit", phase:0, name:"commit on a branch", runs:"your laptop",
+    what:"A change becomes a commit with a hash, after local hooks have had a look.",
+    why:"That hash is the identity of this change everywhere downstream. Branch names move and tags can be rewritten; a commit SHA never changes meaning.",
+    gotcha:"Pre-commit hooks are the cheapest gate you will ever have and the only one that runs before your colleagues see the mistake. They are not a substitute for CI, because a hook can be skipped with one flag.",
+    tools:"git, pre-commit, gofmt, gitleaks", cost:12,
+    logs:[["cmd","git add . && git commit -m 'feat: idempotency key on charge handler'"],
+      ["out","pre-commit: gofmt.............. Passed"],
+      ["out","pre-commit: gitleaks.......... Passed"],
+      ["ok","[feature/idempotency "+SHA+"] feat: idempotency key on charge handler"],
+      ["out","3 files changed, 142 insertions(+), 7 deletions(-)"],
+      ["note","Remember "+SHA+". Everything after this refers back to it."]] },
+
+  { id:"event", phase:0, name:"push, and the trigger fires", runs:"your laptop, then the forge",
+    what:"The commit reaches the remote and the remote emits an event that CI workflows may or may not match.",
+    why:"This is the only thing that starts integration. No polling, no watcher, no schedule unless you wrote one.",
+    gotcha:"A workflow that did not run is nearly always a filter mismatch: wrong branch pattern, path filter excluded your files, or the workflow file does not exist on the branch you pushed to.",
+    tools:"git push, webhooks, workflow event filters", cost:4,
+    logs:[["cmd","git push origin feature/idempotency"],
+      ["out","Writing objects: 100% (9/9), 3.41 KiB | 3.41 MiB/s, done."],
+      ["ok","POST /ci/events 202 Accepted  (event=push ref=refs/heads/feature/idempotency)"],
+      ["out","ci.yml matched on: push. cd.yml did not match, and that is correct."]] },
+
+  { id:"checkout", phase:1, name:"checkout at the SHA, restore cache", runs:"ephemeral runner pod",
+    what:"A runner claims the job, clones the repository at the exact commit, and restores cached dependencies.",
+    why:"The runner is disposable and starts empty. A clean machine every time means the build cannot depend on something a previous job left behind.",
+    gotcha:"Checking out a branch name instead of the SHA reintroduces the race you were trying to remove. Cache keys must include the lockfile hash, or you will quietly serve yourself stale dependencies for days.",
+    tools:"actions/checkout, actions/cache, Actions Runner Controller", cost:26,
+    logs:[["out","Runner arc-runner-set-7k2qp accepted the job (ephemeral pod, 4 vCPU / 8Gi)"],
+      ["cmd","actions/checkout@v4  ref="+SHA+" fetch-depth=1"],
+      ["ok","HEAD is now at "+SHA],
+      ["cmd","restore cache  key=go-mod-linux-amd64-8f1c2d"],
+      ["ok","Cache restored, 218 MB in 4.1s"]] },
+
+  { id:"lint", phase:1, name:"lint and static analysis", runs:"ephemeral runner pod",
+    what:"Formatting, suspicious code, unused results and security patterns, without executing the program.",
+    why:"Fastest feedback in the pipeline. Thirty seconds here saves the six minutes of build and test that would have run before failing anyway.",
+    gotcha:"Teams disable rules to get green instead of fixing code, then wonder why the gate stopped catching anything. A gate nobody trusts is pure overhead.",
+    tools:"golangci-lint, ruff, eslint, semgrep", cost:38,
+    logs:[["cmd","golangci-lint run ./..."],["ok","0 issues"],
+      ["cmd","semgrep --config p/golang --error"],
+      ["warn","1 informational finding: hardcoded 30s timeout in client.go:41"],
+      ["ok","static analysis gate passed"]],
+    fail:[["cmd","golangci-lint run ./..."],
+      ["err","internal/charge/handler.go:88:2  errcheck: Error return value of tx.Rollback is not checked"],
+      ["err","internal/ledger/post.go:23:1   govet: unreachable code"],
+      ["err","2 issues found"],["err","Process completed with exit code 1"],
+      ["note","Failed 38 seconds in. Nothing was compiled, no image was built, no registry was touched. That is what ordering your gates by cost buys you."]] },
+
+  { id:"test", phase:1, name:"unit tests and coverage gate", runs:"ephemeral runner pod",
+    what:"The suite runs with the race detector on, then coverage is compared against a threshold.",
+    why:"This is the gate that decides whether a commit may become an artifact at all. Tests here are fast and isolated: no network, no database.",
+    gotcha:"A coverage number is a smoke alarm, not a safety certificate. Chasing the percentage produces tests that assert nothing. Gate on it, do not optimise for it.",
+    tools:"go test -race, pytest, vitest", cost:74,
+    logs:[["cmd","go test ./... -race -coverprofile=cover.out"],
+      ["out","ok  internal/charge   1.42s  coverage: 91.3%"],
+      ["out","ok  internal/ledger   0.88s  coverage: 84.0%"],
+      ["cmd","go tool cover -func=cover.out | tail -1"],
+      ["ok","total coverage 86.4%  (gate: 80%)"]],
+    fail:[["cmd","go test ./... -race -coverprofile=cover.out"],
+      ["err","--- FAIL: TestChargeIsIdempotent (0.03s)"],
+      ["err","    handler_test.go:142: replayed request created a second charge: got 2, want 1"],
+      ["err","FAIL  internal/charge  1.51s"],["err","Process completed with exit code 1"],
+      ["note","A double charge bug never became an artifact, so it could never be deployed. With branch protection on, it also cannot be merged."]] },
+
+  { id:"build", phase:1, name:"build the image", runs:"ephemeral runner pod",
+    what:"Compile, then assemble a container image in a multi stage build with a minimal final layer.",
+    why:"Built once, here, and only here. Every environment afterwards runs this exact set of bytes.",
+    gotcha:"Order your Dockerfile from least to most frequently changed so the layer cache survives a code edit. Shipping compilers and build tools in the final image is both bloat and attack surface.",
+    tools:"docker buildx, distroless, layer caching", cost:96,
+    logs:[["cmd","docker buildx build --platform linux/amd64 -t payments:"+SHA+" ."],
+      ["out","[builder 4/6] RUN go mod download              CACHED"],
+      ["out","[builder 6/6] RUN go build -trimpath -ldflags='-s -w' -o /out/app ./cmd/api"],
+      ["out","[stage-2 1/2] FROM gcr.io/distroless/static:nonroot"],
+      ["ok","image built: payments:"+SHA+"  18.2 MB  digest "+DIGEST],
+      ["note","Tagged with the commit, not with latest. The tag tells you exactly which source produced it."]] },
+
+  { id:"scan", phase:1, name:"scan, SBOM, sign", runs:"ephemeral runner pod",
+    what:"Check the image for known vulnerabilities, record what is inside it, and sign the digest.",
+    why:"You inherit every CVE in your base image and your dependencies. This gate tells you before your users and before your auditor do.",
+    gotcha:"Scanning the tag instead of the digest means you may scan one image and deploy another. Signing only matters if the cluster actually verifies the signature at admission.",
+    tools:"trivy, grype, syft, cosign", cost:41,
+    logs:[["cmd","trivy image --severity HIGH,CRITICAL --exit-code 1 payments:"+SHA],
+      ["ok","Total: 4 (HIGH: 0, CRITICAL: 0)"],
+      ["cmd","syft payments:"+SHA+" -o spdx-json > sbom.json"],
+      ["cmd","cosign sign --key awskms://alias/ci-signer payments@"+DIGEST],
+      ["ok","signature pushed, SBOM attested against the digest"]],
+    fail:[["cmd","trivy image --severity HIGH,CRITICAL --exit-code 1 payments:"+SHA],
+      ["err","CVE-2026-21801  CRITICAL  libexpat 2.5.0 -> fixed in 2.6.4   (base image)"],
+      ["err","CVE-2026-20955  HIGH      zlib 1.2.13 -> fixed in 1.3.1      (base image)"],
+      ["err","Process completed with exit code 1"],
+      ["note","Both findings come from the base image, not from your code. The fix is to rebuild on a current base, not to lower the threshold."]] },
+
+  { id:"integ", phase:1, name:"integration tests on a throwaway environment", runs:"ephemeral cluster",
+    what:"Stand up the real image with its real dependencies, run end to end tests against it, then destroy it.",
+    why:"Unit tests prove your functions. This proves your wiring: configuration, migrations, service discovery, timeouts, the things that only break once assembled.",
+    gotcha:"Shared long lived test environments drift and collide between teams. One environment per pull request, created and destroyed, is cheaper and far more honest.",
+    tools:"kind, testcontainers, helm, k6", cost:142,
+    logs:[["cmd","kind create cluster --name pr-412"],
+      ["cmd","helm install payments ./chart --set image.tag="+SHA+" --wait"],
+      ["out","waiting for rollout: 0/3 ... 2/3 ... 3/3 pods ready"],
+      ["cmd","go test ./e2e -tags=integration"],
+      ["ok","24 passed, 0 failed"],
+      ["out","kind delete cluster --name pr-412   (environment destroyed)"]],
+    fail:[["cmd","helm install payments ./chart --set image.tag="+SHA+" --wait"],
+      ["err","Error: timed out waiting for the condition"],
+      ["err","pod/payments-7d9 CrashLoopBackOff: missing required env PAYMENTS_LEDGER_URL"],
+      ["err","Process completed with exit code 1"],
+      ["note","The code was fine and every unit test passed. The chart was wrong. This is exactly the class of failure unit tests cannot see."]] },
+
+  { id:"publish", phase:1, name:"publish the digest", runs:"ephemeral runner pod",
+    what:"Authenticate to the cloud with a short lived token and push the image that passed everything.",
+    why:"The registry is the handoff. Everything before it builds and proves the artifact; everything after it moves the artifact.",
+    gotcha:"Long lived access keys in repository secrets are the most common way a CI system becomes a route into production. Federated identity gives a token that expires in minutes, scoped to one repository and one branch.",
+    tools:"OIDC federation, ECR or GHCR, immutable tags", cost:55,
+    logs:[["cmd","aws sts assume-role-with-web-identity   (OIDC, no stored keys)"],
+      ["out","assumed role/gha-payments-push  ttl=900s  sub=repo:blue/payments:ref:refs/heads/main"],
+      ["cmd","docker push 1234.dkr.ecr.ap-south-1.amazonaws.com/payments:"+SHA],
+      ["ok","pushed "+DIGEST+"   (tag immutability: enabled)"],
+      ["ok","integration complete. artifact exists, deployed nowhere."],
+      ["note","Publishing last means you only ever publish something that passed every gate. The alternative is to push early to a quarantine repository and promote the digest on pass."]] }
+];
+
+const CD_STAGES = [
+  { id:"intake", phase:0, name:"a digest arrives, or a promotion is requested", runs:"delivery controller",
+    what:"Delivery wakes up because a new digest was published, a tag was cut, or a person asked for a specific digest to move.",
+    why:"The input is an artifact, not a branch. That is the whole reason this is a separate system: you can run it on an artifact from last Tuesday without touching any code.",
+    gotcha:"If your only way to deploy is to push a commit, you cannot redeploy, you cannot roll forward to an older good build, and every rollback becomes a revert plus a full rebuild.",
+    tools:"workflow_run, registry webhooks, Argo CD image updater", cost:6,
+    logs:[["out","event: ci.yml completed on main, new digest published"],
+      ["cmd","resolve artifact: payments@"+DIGEST],
+      ["ok","signature verified against ci-signer, SBOM present"],
+      ["out","no source checkout, no compiler, nothing built in this job"]] },
+
+  { id:"dev", phase:1, name:"deploy to dev", runs:"dev cluster",
+    what:"The dev environment's desired state is updated to the new digest and the cluster converges.",
+    why:"First real environment, fully automatic, no approval. If dev needs a human, you do not have continuous anything.",
+    gotcha:"Write the desired state to git and let a controller reconcile it. Then a rollback is a revert that anyone can review, rather than a command someone ran from a laptop at midnight.",
+    tools:"Argo CD, Flux, helm upgrade", cost:34,
+    logs:[["cmd","yq -i '.image.digest = \""+DIGEST+"\"' envs/dev/values.yaml"],
+      ["cmd","git commit -am 'dev: payments "+DIGEST+"' && git push"],
+      ["out","argocd detected drift in payments-dev, syncing"],
+      ["ok","Synced. Healthy. 3/3 replicas on the new digest"]] },
+
+  { id:"smoke", phase:1, name:"smoke test dev", runs:"dev cluster",
+    what:"A health check and a short load test confirm the deployment is alive and serving correctly.",
+    why:"Smoke tests answer one question: is this thing up and behaving under a little traffic. They are not the full suite and should finish in a minute or two.",
+    gotcha:"A health endpoint that returns 200 because the HTTP server started tells you nothing. Make readiness depend on the things the service actually needs: its database, its queue, its downstreams.",
+    tools:"curl healthz, k6, synthetic checks", cost:60,
+    logs:[["cmd","curl -sf https://dev.payments.internal/healthz"],
+      ["ok","200 OK  {\"status\":\"ok\",\"digest\":\"7c4e1f0a\"}"],
+      ["cmd","k6 run --vus 50 --duration 60s smoke.js"],
+      ["ok","300 rps sustained, p99 84ms, errors 0.00%"]],
+    fail:[["cmd","curl -sf https://dev.payments.internal/healthz"],
+      ["ok","200 OK"],
+      ["cmd","k6 run --vus 50 --duration 60s smoke.js"],
+      ["err","checks.........: 71.2%  errors: 28.8% (http 503 from /v1/charge)"],
+      ["err","p99 2740ms, threshold p99<500ms crossed"],
+      ["err","promotion to staging cancelled"],
+      ["note","Health said yes, traffic said no. The pod was ready before its connection pool was. Readiness probes that lie are a leading cause of deploys that look fine and are not."]] },
+
+  { id:"staging", phase:1, name:"promote to staging", runs:"staging cluster",
+    what:"The same digest moves to the environment that most resembles production.",
+    why:"Promotion is a configuration change: the same bytes, a different values file. Nothing is rebuilt, so the thing staging signs off is the thing production will run.",
+    gotcha:"Staging is only useful to the degree it resembles production: same topology, similar data volume, same resource limits. A staging environment a tenth of the size proves a tenth of the point.",
+    tools:"GitOps env repo, Kustomize overlays, Helm values", cost:48,
+    logs:[["cmd","yq -i '.image.digest = \""+DIGEST+"\"' envs/staging/values.yaml && git push"],
+      ["out","argocd app sync payments-staging ... Healthy"],
+      ["ok","staging on "+DIGEST+", identical to dev"],
+      ["note","Same digest in two environments. Diff the values files and you will see the only differences are replica count, limits and endpoints."]] },
+
+  { id:"approve", phase:2, name:"approval gate", runs:"a human being", gate:true,
+    what:"Delivery stops and waits for a named person to approve the production release.",
+    why:"This is the line between continuous delivery and continuous deployment. Automation brought the change to the door; a person decides whether now is the moment.",
+    gotcha:"An approval is only a control if the approver can see what they are approving: the diff, the test results, the scan report, and what is already live. A reflex click is theatre and slower than no gate at all.",
+    tools:"environment required reviewers, change windows", cost:30,
+    logs:[["warn","environment 'production' requires approval from @platform-oncall"],
+      ["out","waiting for a reviewer, delivery paused"]] },
+
+  { id:"canary", phase:2, name:"canary in production", runs:"prod cluster",
+    what:"A slice of real traffic goes to the new digest while its metrics are compared against the live baseline.",
+    why:"Some failures need real traffic, real data and real concurrency to appear. A canary limits how many users meet them.",
+    gotcha:"A canary without automated analysis is just a slow deploy. The error rate and latency comparison has to be wired to an automatic abort, or nobody catches the regression at 02:00.",
+    tools:"Argo Rollouts, Flagger, mesh traffic splitting", cost:188,
+    logs:[["cmd","kubectl argo rollouts promote payments --step 10%"],
+      ["out","canary 10%:  error rate 0.02% (baseline 0.03%), p99 91ms (baseline 88ms)"],
+      ["out","analysis 1/3 Successful ... 2/3 Successful ... 3/3 Successful"],
+      ["cmd","kubectl argo rollouts promote payments --full"],
+      ["ok","100% of traffic on the new digest, previous ReplicaSet scaled to 0"]],
+    fail:[["cmd","kubectl argo rollouts promote payments --step 10%"],
+      ["out","canary 10%:  error rate 4.12% (baseline 0.03%), p99 1840ms (baseline 88ms)"],
+      ["err","analysis 1/3 Failed: error-rate 4.12% exceeds threshold 0.50%"],
+      ["err","rollout aborted automatically"],
+      ["cmd","kubectl argo rollouts undo payments"],
+      ["ok","traffic returned to the previous digest in 9s"],
+      ["note","Roughly 10% of requests failed for about 90 seconds. Without the canary it would have been all of them, and the alert would have come from a customer."]] },
+
+  { id:"observe", phase:2, name:"observe, and keep rollback cheap", runs:"prod cluster",
+    what:"Watch the service level objectives and keep the previous digest one command away.",
+    why:"Deploying is not finishing. The last stage of delivery is the confidence that you can undo it, which is what lets a team ship on a Friday.",
+    gotcha:"Mean time to recovery beats mean time between failures. Teams that can roll back in a minute ship far more often than teams trying to make failure impossible.",
+    tools:"Prometheus, SLO burn rate alerts, argocd rollback", cost:30,
+    logs:[["out","SLO availability 99.98% over 30d, burn rate normal"],
+      ["out","0 alerts firing in the last 15 minutes"],
+      ["out","rollback is one command: argocd app rollback payments-prod 41"]] }
+];
+
+const CI_PHASES = [
+  {name:"Your machine", note:"before anyone else sees it"},
+  {name:"The runner", note:"a disposable machine proves the commit"}
+];
+const CD_PHASES = [
+  {name:"Intake", note:"an artifact, not a branch"},
+  {name:"Automatic environments", note:"no human in the loop"},
+  {name:"Production", note:"a human, then real traffic"}
+];
+
+/* =======================================================================
+   2. TABS
+   ======================================================================= */
+document.querySelectorAll(".tab").forEach(function(t){
+  t.addEventListener("click", function(){
+    document.querySelectorAll(".tab").forEach(function(x){ x.setAttribute("aria-selected","false"); });
+    t.setAttribute("aria-selected","true");
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("on"); });
+    document.getElementById("view-"+t.dataset.view).classList.add("on");
+  });
+});
+
+/* =======================================================================
+   3. BOARD FACTORY, used independently by CI and CD
+   ======================================================================= */
+function fmt(sec){ return sec < 60 ? sec+"s" : Math.floor(sec/60)+"m "+(sec%60)+"s"; }
+
+function makeBoard(opts){
+  const host = document.getElementById(opts.host);
+  const stages = opts.stages, phases = opts.phases;
+  const pfx = opts.prefix;
+
+  host.innerHTML =
+    '<div class="board-head">'+
+      '<div class="ctrls">'+
+        '<button class="btn primary" id="'+pfx+'-run">Run '+opts.verb+'</button>'+
+        '<button class="btn" id="'+pfx+'-step">Step once</button>'+
+        '<button class="btn" id="'+pfx+'-reset">Reset</button>'+
+      '</div>'+
+      '<div class="ctrls">'+
+        '<label class="field">Break it at <select id="'+pfx+'-fail"></select></label>'+
+        '<label class="field">Speed <select id="'+pfx+'-speed">'+
+          '<option value="2">slow</option><option value="1" selected>normal</option><option value="0.35">fast</option>'+
+        '</select></label>'+
+      '</div>'+
+    '</div>'+
+    '<div class="phases c'+phases.length+'" id="'+pfx+'-phases"></div>'+
+    '<div class="split">'+
+      '<div class="pane">'+
+        '<h3 id="'+pfx+'-dname">Pick a stage, or press Run</h3>'+
+        '<div class="runs-on" id="'+pfx+'-druns">Every lamp is clickable, running or not.</div>'+
+        '<dl class="detail" id="'+pfx+'-dbody"></dl>'+
+        '<div class="gate hidden" id="'+pfx+'-gate">'+
+          '<p>Production needs a human. Nothing moves until someone takes responsibility for the timing.</p>'+
+          '<div class="ctrls">'+
+            '<button class="btn go" id="'+pfx+'-approve">Approve release</button>'+
+            '<button class="btn stop" id="'+pfx+'-reject">Reject</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="pane" style="padding:0"><div class="console" id="'+pfx+'-console"></div></div>'+
+    '</div>'+
+    '<div class="kpis">'+
+      '<span>'+opts.kpiLabel+' <b id="'+pfx+'-k1">'+opts.kpiStart+'</b></span>'+
+      '<span>output <b id="'+pfx+'-k2">'+opts.outStart+'</b></span>'+
+      '<span>stages passed <b id="'+pfx+'-k3">0/'+stages.length+'</b></span>'+
+      '<span>elapsed <b id="'+pfx+'-k4">0s</b></span>'+
+      '<span>status <b id="'+pfx+'-k5">idle</b></span>'+
+    '</div>';
+
+  const $ = function(s){ return document.getElementById(pfx+"-"+s); };
+  const selFail = $("fail");
+  selFail.innerHTML = '<option value="none">nothing, happy path</option>' +
+    stages.filter(function(s){ return s.fail; })
+          .map(function(s){ return '<option value="'+s.id+'">'+s.name+'</option>'; }).join("");
+
+  const phasesEl = $("phases");
+  phases.forEach(function(p,pi){
+    const col = document.createElement("div");
+    col.className = "phase";
+    col.innerHTML = '<div class="phase-label"><b>'+p.name+'</b><span>'+p.note+'</span></div>';
+    const track = document.createElement("div");
+    track.className = "track";
+    stages.forEach(function(s,i){
+      if(s.phase !== pi) return;
+      const b = document.createElement("button");
+      b.className = "node"; b.dataset.state = "idle"; b.dataset.i = i;
+      b.setAttribute("aria-current","false");
+      b.innerHTML = '<span class="num">'+String(i+1).padStart(2,"0")+'</span><span class="lamp"></span><span class="nm">'+s.name+'</span>';
+      b.addEventListener("click", function(){ detail(i); });
+      track.appendChild(b);
+    });
+    col.appendChild(track);
+    phasesEl.appendChild(col);
+  });
+  const nodes = Array.prototype.slice.call(phasesEl.querySelectorAll(".node"));
+  const nodeAt = function(i){ return nodes.filter(function(n){ return +n.dataset.i === i; })[0]; };
+
+  function detail(i){
+    const s = stages[i];
+    $("dname").textContent = String(i+1).padStart(2,"0")+". "+s.name;
+    $("druns").textContent = "runs on: "+s.runs+"   |   tools: "+s.tools;
+    $("dbody").innerHTML =
+      "<dt>What happens</dt><dd>"+s.what+"</dd>"+
+      "<dt>Why the stage exists</dt><dd>"+s.why+"</dd>"+
+      "<dt>Where people get burned</dt><dd class='quiet'>"+s.gotcha+"</dd>";
+    nodes.forEach(function(n){ n.setAttribute("aria-current", +n.dataset.i === i ? "true":"false"); });
+  }
+
+  let runId = 0, cursor = 0, passed = 0, elapsed = 0, busy = false, approve = null;
+  const con = $("console");
+  const speed = function(){ return parseFloat($("speed").value); };
+  const sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms*speed()); }); };
+  function write(kind, text){
+    const el = document.createElement("span");
+    el.className = "l "+kind; el.textContent = text;
+    con.appendChild(el); con.scrollTop = con.scrollHeight;
+  }
+  function reset(){
+    runId++; busy = false; cursor = 0; passed = 0; elapsed = 0; approve = null;
+    nodes.forEach(function(n){ n.dataset.state = "idle"; });
+    con.innerHTML = '<span class="l hdr">// idle. press Run '+opts.verb+'.</span>';
+    $("k1").textContent = opts.kpiStart; $("k2").textContent = opts.outStart;
+    $("k3").textContent = "0/"+stages.length; $("k4").textContent = "0s"; $("k5").textContent = "idle";
+    $("gate").classList.add("hidden");
+    $("run").disabled = false; $("step").disabled = false;
+  }
+
+  async function runStage(i, my){
+    const s = stages[i];
+    const broken = selFail.value === s.id;
+    const lines = (broken && s.fail) ? s.fail : s.logs;
+    nodeAt(i).dataset.state = "motion"; detail(i);
+    $("k5").textContent = "running: "+s.name;
+    write("hdr","// "+String(i+1).padStart(2,"0")+" "+s.name+"  ["+s.runs+"]");
+
+    if(s.gate){
+      nodeAt(i).dataset.state = "wait";
+      $("k5").textContent = "waiting for approval";
+      for(const ln of lines){ await sleep(160); if(runId!==my) return "abort"; write(ln[0],ln[1]); }
+      $("gate").classList.remove("hidden");
+      const ok = await new Promise(function(res){ approve = res; });
+      $("gate").classList.add("hidden");
+      if(runId!==my) return "abort";
+      if(!ok){
+        write("err","release rejected, delivery stopped");
+        write("note","The artifact is still fine and still signed. Rejecting is a scheduling decision, not a quality one: run the gate again whenever you are ready.");
+        nodeAt(i).dataset.state = "stop"; $("k5").textContent = "rejected"; return "stop";
+      }
+      write("ok","approved by @samarth at 14:41 IST");
+      nodeAt(i).dataset.state = "go";
+      passed++; elapsed += s.cost;
+      $("k3").textContent = passed+"/"+stages.length; $("k4").textContent = fmt(elapsed);
+      return "go";
+    }
+
+    for(const ln of lines){ await sleep(150); if(runId!==my) return "abort"; write(ln[0],ln[1]); }
+    await sleep(220); if(runId!==my) return "abort";
+
+    if(broken){
+      nodeAt(i).dataset.state = "stop";
+      for(let j=i+1;j<stages.length;j++) nodeAt(j).dataset.state = "skip";
+      $("k5").textContent = "failed at "+s.name;
+      write("err", (stages.length-i-1)+" later stages were skipped.");
+      return "stop";
+    }
+    nodeAt(i).dataset.state = "go";
+    passed++; elapsed += s.cost;
+    $("k3").textContent = passed+"/"+stages.length; $("k4").textContent = fmt(elapsed);
+    if(opts.onStage) opts.onStage(s, { k1:$("k1"), k2:$("k2") });
+    return "go";
+  }
+
+  $("run").addEventListener("click", async function(){
+    if(busy) return;
+    reset(); const my = runId; busy = true;
+    $("run").disabled = true; $("step").disabled = true;
+    con.innerHTML = ""; write("hdr","// "+opts.trigger);
+    for(let i=0;i<stages.length;i++){
+      const r = await runStage(i, my);
+      if(r === "abort") return;
+      if(r === "stop"){ busy = false; $("run").disabled = false; $("step").disabled = false; return; }
+      cursor = i+1;
+    }
+    busy = false; $("run").disabled = false; $("step").disabled = false;
+    $("k5").textContent = opts.done;
+    write("ok", opts.doneLine + " total " + fmt(elapsed) + ".");
+  });
+  $("step").addEventListener("click", async function(){
+    if(busy) return;
+    if(cursor === 0) con.innerHTML = "";
+    if(cursor >= stages.length){ $("k5").textContent = opts.done; return; }
+    busy = true; const my = runId;
+    const r = await runStage(cursor, my);
+    if(r === "abort") return;
+    busy = false; if(r === "stop") return;
+    cursor++;
+  });
+  $("reset").addEventListener("click", reset);
+  $("approve").addEventListener("click", function(){ if(approve){ const r=approve; approve=null; r(true); } });
+  $("reject").addEventListener("click", function(){ if(approve){ const r=approve; approve=null; r(false); } });
+  selFail.addEventListener("change", function(){ if(!busy) reset(); });
+
+  reset(); detail(0);
+}
+
+makeBoard({
+  host:"board-ci", prefix:"ci", stages:CI_STAGES, phases:CI_PHASES, verb:"integration",
+  trigger:"event: push to feature/idempotency, sha "+SHA,
+  kpiLabel:"commit", kpiStart:SHA, outStart:"no artifact yet",
+  done:"green, artifact published", doneLine:"integration green.",
+  onStage:function(s, k){
+    if(s.id === "build") k.k2.textContent = "payments:"+SHA+" (local)";
+    if(s.id === "publish") k.k2.textContent = DIGEST;
+  }
+});
+makeBoard({
+  host:"board-cd", prefix:"cd", stages:CD_STAGES, phases:CD_PHASES, verb:"delivery",
+  trigger:"event: new digest published by ci.yml on main",
+  kpiLabel:"input digest", kpiStart:"7c4e1f0a", outStart:"deployed nowhere",
+  done:"green, live in production", doneLine:"delivery green.",
+  onStage:function(s, k){
+    if(s.id === "dev") k.k2.textContent = "dev";
+    if(s.id === "staging") k.k2.textContent = "dev + staging";
+    if(s.id === "canary") k.k2.textContent = "dev + staging + prod";
+  }
+});
+
+/* =======================================================================
+   4. TRIGGER MATRICES, one per system
+   ======================================================================= */
+function wireTriggers(cfg){
+  const row = document.getElementById(cfg.row);
+  const matrix = document.getElementById(cfg.matrix);
+  const why = document.getElementById(cfg.why);
+  function paint(e){
+    why.innerHTML = "<h4>"+e.label+" runs "+e.runs.length+" of "+cfg.stages.length+" stages</h4><p>"+e.why+"</p>";
+    matrix.innerHTML = "";
+    cfg.stages.forEach(function(s,i){
+      const on = e.runs.indexOf(s.id) !== -1;
+      const d = document.createElement("div");
+      d.className = "cell "+(on?"yes":"no");
+      d.innerHTML = '<span class="n">'+String(i+1).padStart(2,"0")+(on?" runs":" skipped")+'</span>'+s.name;
+      matrix.appendChild(d);
+    });
+  }
+  cfg.events.forEach(function(e,idx){
+    const b = document.createElement("button");
+    b.className = "evt"; b.textContent = e.label;
+    b.setAttribute("aria-pressed", idx===0?"true":"false");
+    b.addEventListener("click", function(){
+      row.querySelectorAll(".evt").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true"); paint(e);
+    });
+    row.appendChild(b);
+  });
+  paint(cfg.events[0]);
+}
+
+wireTriggers({
+  row:"ci-evt", matrix:"ci-matrix", why:"ci-why", stages:CI_STAGES,
+  events:[
+    { label:"push to feature/*", runs:["commit","event","checkout","lint","test"],
+      why:"Fast feedback while you work. There is no reason to build and publish an image for a branch nobody will deploy, so the artifact stages stay out of the way and the run finishes in about a minute." },
+    { label:"pull_request opened", runs:["checkout","lint","test","build","scan","integ"],
+      why:"The change is now a proposal, so it gets the full proving treatment including a real image and a throwaway environment. The image is built but never published: it exists to be tested. This is also the run that branch protection requires to pass." },
+    { label:"pull_request synchronize", runs:["checkout","lint","test","build","scan","integ"],
+      why:"Every new commit on an open PR re-runs the same checks, because the previous result described different code. If you have Dismiss stale approvals switched on, this also throws away the review." },
+    { label:"merge_group (merge queue)", runs:["checkout","lint","test","build","scan","integ"],
+      why:"The queue tests your PR combined with the others ahead of it, against the real target branch. This is the run that catches the two-green-PRs-one-broken-main problem, which no amount of testing your branch alone can find." },
+    { label:"push to main", runs:["checkout","lint","test","build","scan","integ","publish"],
+      why:"The commit is now the truth of the project, so the artifact is published to the registry. Notice this is where CI ends. Publishing emits an event that delivery may choose to listen to, and that is the only connection between the two." },
+    { label:"schedule: nightly", runs:["checkout","test","build","scan"],
+      why:"Nothing in your code changed, so what is this for? Base images and dependencies change underneath you. A nightly run tells you that yesterday's green commit has a new critical CVE today." }
+  ]
+});
+
+wireTriggers({
+  row:"cd-evt", matrix:"cd-matrix", why:"cd-why", stages:CD_STAGES,
+  events:[
+    { label:"ci.yml published a new digest", runs:["intake","dev","smoke","staging"],
+      why:"The normal path. A successful integration run on main emits a workflow_run event carrying a digest, and delivery picks it up and walks it as far as staging. Production is deliberately not in this list: it needs its own decision." },
+    { label:"tag v1.4.0", runs:["intake","dev","smoke","staging","approve","canary","observe"],
+      why:"A release tag is a human saying this digest is the release. The code was already proven on main, so nothing is re-tested here. What matters is taking an existing artifact all the way to users." },
+    { label:"manual promote: digest to prod", runs:["intake","approve","canary","observe"],
+      why:"Promote a specific digest that is already in staging. No build, no dev, no re-test. This is the button you press when staging has been happy for a day and you want it live, and it is only possible because delivery takes a digest as input." },
+    { label:"rollback to previous digest", runs:["intake","canary","observe"],
+      why:"Rollback is just delivery pointed at an older artifact, which is why it takes seconds. There is nothing to rebuild and no commit to revert. Teams whose rollback means re-running CI have a twenty minute recovery time by construction." },
+    { label:"config change in the env repo", runs:["intake","dev","smoke","staging"],
+      why:"A replica count or a feature flag changed, with the same digest. Delivery runs, CI does not, because no code changed. This is the clearest demonstration that the two systems are independent." },
+    { label:"push to feature/*", runs:[],
+      why:"Nothing. Delivery does not listen to branch pushes at all. If pushing code to a branch deploys something for you, the two systems are fused and you have lost the ability to deploy without building and to build without deploying." }
+  ]
+});
+
+/* =======================================================================
+   5. BRANCH PROTECTION
+   ======================================================================= */
+const RULES = [
+  { id:"pr",      on:true,  label:"Require a pull request before merging", note:"no direct pushes to main" },
+  { id:"checks",  on:true,  label:"Require status checks to pass", note:"ci / verify must be green" },
+  { id:"uptodate",on:false, label:"Require branches to be up to date", note:"rebase and re-run before merging" },
+  { id:"approve", on:true,  label:"Require 1 approving review", note:"someone other than the author" },
+  { id:"dismiss", on:false, label:"Dismiss stale approvals on new commits", note:"a new push invalidates the review" },
+  { id:"owners",  on:false, label:"Require review from Code Owners", note:"CODEOWNERS decides who must sign off" },
+  { id:"convo",   on:false, label:"Require conversation resolution", note:"no unresolved review threads" },
+  { id:"signed",  on:false, label:"Require signed commits", note:"verified authorship" },
+  { id:"linear",  on:false, label:"Require linear history", note:"squash or rebase, no merge commits" },
+  { id:"force",   on:true,  label:"Block force pushes and deletion", note:"history cannot be rewritten" },
+  { id:"admins",  on:false, label:"Apply to administrators", note:"nobody bypasses, including you" },
+  { id:"queue",   on:false, label:"Use a merge queue", note:"batch and test against the real target" }
+];
+const R = {};
+RULES.forEach(function(r){ R[r.id] = r.on; });
+
+const SCENARIOS = [
+  { id:"direct", label:"Push straight to main", cmd:"git push origin main",
+    eval:function(){
+      if(R.pr) return ["blocked","The ruleset requires a pull request, so the push is refused at the server before anything runs.",
+        "This single rule is what makes every other check meaningful. Without it, all your gates are optional and someone will skip them on a bad day."];
+      return ["risky","Accepted. main now contains code that no pipeline has ever seen.",
+        "Your CI may well run after the fact and go red, but the broken commit is already on the branch everyone else builds from."];
+    }},
+  { id:"failing", label:"Merge a PR with failing CI", cmd:"gh pr merge 412 --squash",
+    eval:function(){
+      if(!R.pr) return ["risky","Nothing requires a PR, so this depends entirely on who is paying attention.",""];
+      if(R.checks) return ["blocked","Required check ci / verify is failing, so the merge button is disabled.",
+        "Note what is being protected: not production, but main. Delivery never enters the picture, because the artifact is never published."];
+      return ["risky","Merged. The checks ran and went red, and the forge did not care.",
+        "Running CI and requiring CI are different switches. A green tick nobody is required to have is decoration."];
+    }},
+  { id:"noreview", label:"Self merge your own green PR", cmd:"gh pr merge 413 --squash --admin=false",
+    eval:function(){
+      if(R.owners) return ["blocked","Code Owners for the touched paths have not reviewed, so the merge is blocked.",
+        "CODEOWNERS is how you make sure the people who maintain a directory see changes to it, instead of relying on whoever is free."];
+      if(R.approve) return ["blocked","One approving review is required and the author's own does not count.",
+        "The review requirement is a people control, not a quality one. CI tells you the code works; a reviewer tells you it should exist."];
+      return ["allowed","Merged with no review. CI was green, which may be all you need on a small team.",
+        "This is a legitimate choice for a solo repository, and a liability the moment someone else depends on the branch."];
+    }},
+  { id:"behind", label:"Merge a green PR that is 40 commits behind main", cmd:"gh pr merge 414 --squash",
+    eval:function(){
+      if(R.queue) return ["blocked","The PR enters the merge queue instead of merging. The queue rebases it onto current main, runs the checks on that combination, and merges only if it passes.",
+        "This is the real fix. Your branch being green proves your branch works, not that main still works with your branch in it."];
+      if(R.uptodate) return ["blocked","The branch is not up to date with main, so you must rebase and let the checks run again.",
+        "Correct, and it does not scale: on a busy repository every merge invalidates every open PR and people spend the day rebasing. That is the problem a merge queue solves."];
+      return ["risky","Merged. Your checks passed against a version of main that is 40 commits old.",
+        "This is how two independently green pull requests break main together: a function one PR removed and another started calling. Nothing tested the combination."];
+    }},
+  { id:"newcommit", label:"Approved PR, then the author pushes one more commit", cmd:"git push origin feature/idempotency",
+    eval:function(){
+      if(R.dismiss) return ["blocked","The approval is dismissed and the checks re-run. Merging needs a fresh review of the new code.",
+        "Without this, a reviewer approves 3 lines and the author adds 300. The approval records who looked at what, so it has to expire when the what changes."];
+      if(R.checks) return ["risky","Checks re-run on the new commit, but the old approval still stands.",
+        "Machine verification refreshes itself, human verification does not. Turn on dismissal if a review is meant to mean anything specific."];
+      return ["risky","Nothing re-ran and nothing was dismissed.",""];
+    }},
+  { id:"unresolved", label:"Merge with an unresolved review thread", cmd:"gh pr merge 415 --squash",
+    eval:function(){
+      if(R.convo) return ["blocked","An unresolved conversation blocks the merge until it is marked resolved.",
+        "A cheap rule with an outsized effect: it stops the pattern where a reviewer raises a real concern and the thread is simply outrun by the merge."];
+      return ["allowed","Merged with the question still open.",
+        "Fine for a nit, bad for a design concern. The rule exists because nobody can tell which it was from the merge log."];
+    }},
+  { id:"forcepush", label:"Force push main to drop a bad commit", cmd:"git push --force origin main",
+    eval:function(){
+      if(R.force && R.admins) return ["blocked","Force pushes are blocked and the ruleset applies to administrators, so even you cannot rewrite main.",
+        "Correct. Fix forward with a revert: it keeps the history other people have already pulled, and it is reviewable."];
+      if(R.force) return ["risky","Blocked for everyone except administrators, and you are one.",
+        "This is the gap most teams leave open. The rule holds right up to the moment someone with permissions is in a hurry, which is exactly when you need it."];
+      return ["risky","main has been rewritten. Everyone who pulled the old history now has a divergent local branch.",
+        "Shared history is not yours to rewrite. Revert instead."];
+    }},
+  { id:"unsigned", label:"Merge a commit with unverified authorship", cmd:"git commit -m 'fix' (no signing key)",
+    eval:function(){
+      if(R.signed) return ["blocked","The commit is not signed, so it cannot land on a branch that requires verified commits.",
+        "This matters most when your pipeline trusts git as its source of truth. If a deploy is triggered by a commit, then commit authorship is a deployment credential."];
+      return ["allowed","Merged. The author field is self-reported text, as it always is in git.",
+        "Anyone can commit as anyone. Signing is how you make authorship mean something."];
+    }},
+  { id:"twoprs", label:"Two green PRs merge within the same minute", cmd:"gh pr merge 416 & gh pr merge 417",
+    eval:function(){
+      if(R.queue) return ["blocked","Both enter the queue and are tested as a batch against current main. If the combination fails, the queue ejects the offender and keeps the other.",
+        "The queue is the only mechanism that tests what is actually about to exist, rather than what each author had locally."];
+      if(R.uptodate) return ["risky","Whichever merges first wins. The second is now behind and must rebase and re-run, so it is caught, slowly.",
+        "Protection by sequencing: correct results, and a bottleneck that gets worse with every extra contributor."];
+      return ["risky","Both merged. Each was tested alone, neither was tested together.",
+        "This is the classic broken main. The fix is a merge queue, not more tests on each branch."];
+    }}
+];
+
+const rulesEl = document.getElementById("rules");
+RULES.forEach(function(r){
+  const l = document.createElement("label");
+  l.className = "chk";
+  l.innerHTML = '<input type="checkbox" '+(r.on?"checked":"")+' data-rule="'+r.id+'"><span>'+r.label+'<small>'+r.note+'</small></span>';
+  l.querySelector("input").addEventListener("change", function(){
+    R[r.id] = this.checked;
+    paintScenarios();
+    if(activeScen) showVerdict(activeScen);
+  });
+  rulesEl.appendChild(l);
+});
+
+const scenList = document.getElementById("scen-list");
+let activeScen = null;
+function paintScenarios(){
+  scenList.innerHTML = "";
+  SCENARIOS.forEach(function(s){
+    const res = s.eval();
+    const b = document.createElement("button");
+    b.className = "sc"; b.dataset.v = res[0];
+    b.innerHTML = '<span>'+s.label+'<span class="cmdline">'+s.cmd+'</span></span>'+
+                  '<span class="verdict">'+res[0]+'</span>';
+    b.addEventListener("click", function(){ activeScen = s; showVerdict(s); });
+    scenList.appendChild(b);
+  });
+}
+function showVerdict(s){
+  const res = s.eval();
+  const box = document.getElementById("verdict");
+  box.innerHTML = '<h5>'+s.label+'</h5>'+
+    '<p style="font-family:var(--mono);font-size:12px;color:var(--dim)">'+s.cmd+'</p>'+
+    '<p><b style="color:'+(res[0]==="blocked"?"var(--stop)":res[0]==="allowed"?"var(--go)":"var(--wait)")+'">'+res[0]+'.</b> '+res[1]+'</p>'+
+    (res[2] ? '<p class="teach">'+res[2]+'</p>' : '');
+}
+paintScenarios();
+
+/* =======================================================================
+   6. DRAG AND DROP BUILDER
+   ======================================================================= */
+const CATALOG = [
+  {id:"checkout", zone:"ci", label:"Check out the repository", cmd:"actions/checkout@v4 ref=${{ github.sha }}", cost:8, needs:[], tags:"git clone source fetch"},
+  {id:"cache",    zone:"ci", label:"Restore dependency cache", cmd:"actions/cache@v4 key=deps-${{ hashFiles('go.sum') }}", cost:12, needs:["checkout"], tags:"cache deps speed"},
+  {id:"deps",     zone:"ci", label:"Install dependencies", cmd:"go mod download", cost:25, needs:["checkout"], tags:"install modules npm ci uv sync"},
+  {id:"fmt",      zone:"ci", label:"Check formatting", cmd:"test -z $(gofmt -l .)", cost:5, needs:["checkout"], tags:"format gofmt prettier style"},
+  {id:"secrets",  zone:"ci", label:"Scan the diff for secrets", cmd:"gitleaks detect --redact", cost:10, needs:["checkout"], tags:"secrets gitleaks credentials leak"},
+  {id:"lint",     zone:"ci", label:"Lint", cmd:"golangci-lint run ./...", cost:35, needs:["deps"], tags:"lint eslint ruff vet"},
+  {id:"sast",     zone:"ci", label:"Static application security testing", cmd:"semgrep --config p/golang --error", cost:45, needs:["checkout"], tags:"sast semgrep security static"},
+  {id:"unit",     zone:"ci", label:"Run unit tests", cmd:"go test ./... -race", cost:95, needs:["deps"], tags:"test unit pytest jest race"},
+  {id:"cov",      zone:"ci", label:"Enforce the coverage gate", cmd:"go tool cover -func=cover.out  (fail under 80%)", cost:4, needs:["unit"], tags:"coverage gate threshold"},
+  {id:"oidc",     zone:"ci", label:"Get cloud credentials via OIDC", cmd:"aws sts assume-role-with-web-identity", cost:6, needs:[], tags:"oidc auth aws credentials iam role"},
+  {id:"dbuild",   zone:"ci", label:"Build the container image", cmd:"docker buildx build -t app:${{ github.sha }} .", cost:110, needs:["checkout"], tags:"docker build image buildx container"},
+  {id:"iscan",    zone:"ci", label:"Scan the image for CVEs", cmd:"trivy image --severity HIGH,CRITICAL --exit-code 1", cost:40, needs:["dbuild"], tags:"trivy scan cve vulnerability security"},
+  {id:"sbom",     zone:"ci", label:"Generate an SBOM", cmd:"syft app:${{ github.sha }} -o spdx-json", cost:15, needs:["dbuild"], tags:"sbom syft supply chain inventory"},
+  {id:"sign",     zone:"ci", label:"Sign the image digest", cmd:"cosign sign --yes app@${DIGEST}", cost:10, needs:["dbuild"], tags:"cosign sign signature provenance attest"},
+  {id:"itest",    zone:"ci", label:"Integration tests on a kind cluster", cmd:"kind create cluster && go test ./e2e", cost:160, needs:["dbuild"], tags:"integration e2e kind cluster end to end"},
+  {id:"push",     zone:"ci", label:"Push the image to the registry", cmd:"docker push $ECR/app:${{ github.sha }}", cost:55, needs:["dbuild","oidc"], tags:"push registry ecr publish artifact"},
+
+  {id:"resolve",  zone:"cd", label:"Resolve and verify the digest", cmd:"cosign verify app@${DIGEST}", cost:8, needs:[], tags:"verify digest intake artifact resolve"},
+  {id:"setdev",   zone:"cd", label:"Set the dev manifest to the digest", cmd:"yq -i '.image.digest = env(DIGEST)' envs/dev/values.yaml", cost:5, needs:[], tags:"manifest values gitops yq helm"},
+  {id:"syncdev",  zone:"cd", label:"Sync dev", cmd:"argocd app sync payments-dev --prune", cost:45, needs:["setdev"], tags:"argocd sync deploy dev flux"},
+  {id:"smoke",    zone:"cd", label:"Smoke test the deployment", cmd:"curl -sf /healthz && k6 run smoke.js", cost:60, needs:["syncdev"], tags:"smoke health k6 curl probe"},
+  {id:"setstg",   zone:"cd", label:"Promote the digest to staging", cmd:"yq -i '.image.digest = env(DIGEST)' envs/staging/values.yaml", cost:5, needs:["smoke"], tags:"promote staging promotion"},
+  {id:"approval", zone:"cd", label:"Wait for approval", cmd:"environment: production  (required reviewers)", cost:30, needs:[], tags:"approval gate human review environment"},
+  {id:"canary",   zone:"cd", label:"Canary 10% and analyse", cmd:"kubectl argo rollouts promote app --step 10%", cost:180, needs:["approval"], tags:"canary rollout traffic analysis flagger"},
+  {id:"full",     zone:"cd", label:"Promote to 100%", cmd:"kubectl argo rollouts promote app --full", cost:40, needs:["canary"], tags:"rollout full promote complete"},
+  {id:"slo",      zone:"cd", label:"Watch the SLO burn rate", cmd:"promtool check  /  alertmanager silence --expire", cost:30, needs:[], tags:"slo observe monitor prometheus burn"},
+
+  {id:"rebuild",  zone:"cd", label:"Rebuild the image for production", cmd:"docker build -t app:prod .", cost:110, needs:[], trap:true, tags:"rebuild build prod docker"},
+  {id:"direct",   zone:"cd", label:"Set the image on prod directly", cmd:"kubectl set image deploy/app app=app:latest", cost:20, needs:[], trap:true, tags:"kubectl set image prod direct latest"},
+  {id:"keys",     zone:"ci", label:"Export static AWS keys from secrets", cmd:"export AWS_SECRET_ACCESS_KEY=${{ secrets.AWS_SECRET }}", cost:2, needs:[], trap:true, tags:"secrets keys aws credentials static"}
+];
+const CAT = {}; CATALOG.forEach(function(s){ CAT[s.id] = s; });
+
+const placed = { ci:[], cd:[] };
+const palList = document.getElementById("pal-list");
+const palSearch = document.getElementById("pal-search");
+
+function paintPalette(){
+  const q = palSearch.value.trim().toLowerCase();
+  const used = placed.ci.concat(placed.cd);
+  const avail = CATALOG.filter(function(s){
+    if(used.indexOf(s.id) !== -1) return false;
+    if(!q) return true;
+    return (s.label+" "+s.cmd+" "+s.tags).toLowerCase().indexOf(q) !== -1;
+  });
+  const matchedButPlaced = q ? CATALOG.filter(function(s){
+    return used.indexOf(s.id) !== -1 && (s.label+" "+s.cmd+" "+s.tags).toLowerCase().indexOf(q) !== -1;
+  }) : [];
+  document.getElementById("pal-meta").textContent =
+    avail.length+" of "+CATALOG.length+" steps available"+(q?" matching \""+q+"\"":"")+
+    (matchedButPlaced.length ? "  |  "+matchedButPlaced.length+" more already placed: "+matchedButPlaced.map(function(s){ return s.label; }).join(", ")
+                             : "  |  drag a card into a job, or use the + buttons");
+  palList.innerHTML = "";
+  if(!avail.length){
+    palList.innerHTML = '<div class="empty" style="font-size:12.5px;color:var(--dim);padding:14px">'+
+      (matchedButPlaced.length ? "Everything matching this search is already in a job. Clear the search to see the rest."
+                               : "Nothing matches. Clear the search to see the whole catalogue.")+'</div>';
+    return;
+  }
+  avail.forEach(function(s){
+    const d = document.createElement("div");
+    d.className = "step"; d.dataset.id = s.id; d.dataset.kind = s.zone;
+    if(s.trap) d.dataset.trap = "true";
+    d.innerHTML = '<span class="sl"><span class="grip" aria-hidden="true">&#8942;&#8942;</span>'+s.label+'</span><span class="sc2">'+s.cmd+'</span>'+
+      '<span class="srow"><span class="cost">'+s.cost+'s</span>'+
+      '<button class="btn sm" data-add="ci">+ integration</button>'+
+      '<button class="btn sm" data-add="cd">+ delivery</button></span>';
+    d.querySelectorAll("[data-add]").forEach(function(b){
+      b.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        placed[b.dataset.add].push(s.id);
+        paintAll();
+      });
+    });
+    attachDrag(d, s.id, null);
+    palList.appendChild(d);
+  });
+}
+
+function paintZones(){
+  ["ci","cd"].forEach(function(z){
+    const list = document.getElementById("zlist-"+z);
+    list.innerHTML = "";
+    if(!placed[z].length){
+      list.innerHTML = '<div class="empty">drop steps here</div>';
+      return;
+    }
+    placed[z].forEach(function(id, idx){
+      const s = CAT[id];
+      const d = document.createElement("div");
+      d.className = "step placed"; d.dataset.id = id; d.dataset.kind = s.zone;
+      if(s.trap) d.dataset.trap = "true";
+      d.innerHTML = '<div class="pz">'+
+        '<span class="ord">'+String(idx+1).padStart(2,"0")+'</span>'+
+        '<span><span class="sl"><span class="grip" aria-hidden="true">&#8942;&#8942;</span>'+s.label+'</span><span class="sc2">'+s.cmd+'</span></span>'+
+        '<span class="mini">'+
+          '<button data-mv="-1" aria-label="Move up" title="Move up">&uarr;</button>'+
+          '<button data-mv="1" aria-label="Move down" title="Move down">&darr;</button>'+
+          '<button data-rm="1" aria-label="Remove" title="Remove">&times;</button>'+
+        '</span></div>';
+      d.querySelector("[data-mv='-1']").addEventListener("click", function(e){ e.stopPropagation(); move(z, idx, -1); });
+      d.querySelector("[data-mv='1']").addEventListener("click", function(e){ e.stopPropagation(); move(z, idx, 1); });
+      d.querySelector("[data-rm]").addEventListener("click", function(e){ e.stopPropagation(); placed[z].splice(idx,1); paintAll(); });
+      attachDrag(d, id, z);
+      list.appendChild(d);
+    });
+  });
+}
+function move(z, idx, dir){
+  const t = idx + dir;
+  if(t < 0 || t >= placed[z].length) return;
+  const a = placed[z][idx]; placed[z][idx] = placed[z][t]; placed[z][t] = a;
+  paintAll();
+}
+function paintAll(){ paintPalette(); paintZones(); paintCost(); }
+
+/* pointer based drag, works with mouse and touch */
+let drag = null;
+let edgeTimer = null, edgeDir = 0;
+
+function clearDragUi(){
+  document.body.classList.remove("dragging");
+  stopEdgeScroll();
+  if(!drag) return;
+  if(drag.ghost) drag.ghost.remove();
+  if(drag.line) drag.line.remove();
+  document.querySelectorAll(".zone").forEach(function(x){ x.classList.remove("over"); });
+}
+
+/* the palette and the zones are rarely both on screen in a narrow panel,
+   so the page scrolls itself while you hold a step near an edge. */
+function stopEdgeScroll(){
+  if(edgeTimer){ clearInterval(edgeTimer); edgeTimer = null; }
+  edgeDir = 0;
+}
+function edgeScroll(y){
+  const band = 90;
+  const h = window.innerHeight;
+  let dir = 0;
+  if(y < band) dir = -1;
+  else if(y > h - band) dir = 1;
+  if(dir === edgeDir) return;
+  stopEdgeScroll();
+  edgeDir = dir;
+  if(!dir) return;
+  edgeTimer = setInterval(function(){
+    window.scrollBy(0, dir * 18);
+  }, 16);
+}
+
+function onDragMove(ev){
+  if(!drag) return;
+  drag.moved = true;
+  edgeScroll(ev.clientY);
+  drag.ghost.style.left = (ev.clientX - 20)+"px";
+  drag.ghost.style.top = (ev.clientY - 14)+"px";
+  const z = zoneUnder(ev.clientX, ev.clientY);
+  document.querySelectorAll(".zone").forEach(function(x){ x.classList.remove("over"); });
+  if(drag.line){ drag.line.remove(); drag.line = null; }
+  if(z){
+    z.el.classList.add("over");
+    const list = document.getElementById("zlist-"+z.name);
+    const line = document.createElement("div");
+    line.className = "drop-line";
+    const kids = Array.prototype.slice.call(list.querySelectorAll(".step"));
+    if(kids[z.index]) list.insertBefore(line, kids[z.index]);
+    else list.appendChild(line);
+    drag.line = line;
+  }
+}
+
+function onDragEnd(ev){
+  if(!drag) return;
+  const z = zoneUnder(ev.clientX, ev.clientY);
+  const d = drag;
+  clearDragUi();
+  drag = null;
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", onDragEnd);
+  window.removeEventListener("pointercancel", onDragAbort);
+  if(!z || !d.moved) return;
+  let at = z.index;
+  if(d.from){
+    const i = placed[d.from].indexOf(d.id);
+    if(i !== -1){
+      placed[d.from].splice(i,1);
+      // the insertion index was measured before the item was lifted out
+      if(d.from === z.name && i < at) at--;
+    }
+  }
+  at = Math.max(0, Math.min(at, placed[z.name].length));
+  placed[z.name].splice(at, 0, d.id);
+  paintAll();
+}
+
+function onDragAbort(){
+  clearDragUi();
+  drag = null;
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", onDragEnd);
+  window.removeEventListener("pointercancel", onDragAbort);
+}
+
+function attachDrag(el, id, fromZone){
+  el.addEventListener("pointerdown", function(ev){
+    if(ev.target.closest("button")) return;
+    if(drag) onDragAbort();
+    ev.preventDefault();
+    const r = el.getBoundingClientRect();
+    const ghost = el.cloneNode(true);
+    ghost.classList.add("ghost");
+    ghost.style.width = Math.min(r.width, 300)+"px";
+    ghost.style.left = (ev.clientX - 20)+"px";
+    ghost.style.top = (ev.clientY - 14)+"px";
+    document.body.appendChild(ghost);
+    document.body.classList.add("dragging");
+    drag = { id:id, from:fromZone, ghost:ghost, line:null, moved:false };
+    window.addEventListener("pointermove", onDragMove);
+    window.addEventListener("pointerup", onDragEnd);
+    window.addEventListener("pointercancel", onDragAbort);
+  });
+}
+function zoneUnder(x,y){
+  const zones = Array.prototype.slice.call(document.querySelectorAll(".zone"));
+  for(const z of zones){
+    const r = z.getBoundingClientRect();
+    if(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom){
+      const name = z.dataset.zone;
+      const kids = Array.prototype.slice.call(document.getElementById("zlist-"+name).querySelectorAll(".step"));
+      let index = kids.length;
+      for(let i=0;i<kids.length;i++){
+        const kr = kids[i].getBoundingClientRect();
+        if(y < kr.top + kr.height/2){ index = i; break; }
+      }
+      return { el:z, name:name, index:index };
+    }
+  }
+  return null;
+}
+
+/* ---- validation ---- */
+const FAILABLE = { fmt:1, secrets:1, lint:1, sast:1, unit:1, cov:1, iscan:1, itest:1, smoke:1, canary:1 };
+
+function paintCost(){
+  const ciTime = placed.ci.reduce(function(a,id){ return a + CAT[id].cost; }, 0);
+  const cdTime = placed.cd.reduce(function(a,id){ return a + CAT[id].cost; }, 0);
+  let firstFail = null, acc = 0;
+  for(const id of placed.ci){ acc += CAT[id].cost; if(FAILABLE[id]){ firstFail = acc; break; } }
+  document.getElementById("costbar").innerHTML =
+    '<div><span>integration job</span><b>'+(placed.ci.length?fmt(ciTime):"empty")+'</b></div>'+
+    '<div><span>delivery job</span><b>'+(placed.cd.length?fmt(cdTime):"empty")+'</b></div>'+
+    '<div><span>time to first possible failure</span><b>'+(firstFail?fmt(firstFail):"no gate can fail")+'</b></div>'+
+    '<div><span>steps placed</span><b>'+(placed.ci.length+placed.cd.length)+' of '+CATALOG.length+'</b></div>';
+}
+
+function validate(){
+  const f = [];
+  const add = function(kind,title,body){ f.push({k:kind,t:title,b:body}); };
+  const all = placed.ci.concat(placed.cd);
+
+  if(!all.length){ add("warn","Nothing placed yet","Drag a few steps in, or press Load a sensible default to see one reasonable shape and then argue with it."); return f; }
+
+  /* zone correctness */
+  placed.ci.forEach(function(id){
+    const s = CAT[id];
+    if(s.zone === "cd") add("err","“"+s.label+"” is in the wrong job",
+      "This touches a live environment, so it belongs in delivery. Put deployment steps in the integration job and every code push becomes a deploy, which is exactly the fusion you are trying to avoid.");
+  });
+  placed.cd.forEach(function(id){
+    const s = CAT[id];
+    if(s.zone === "ci" && !s.trap) add("err","“"+s.label+"” is in the wrong job",
+      "This is integration work. Doing it in the delivery job means you cannot deliver an artifact you built yesterday, and it makes rollback a rebuild.");
+  });
+
+  /* traps */
+  if(placed.cd.indexOf("rebuild") !== -1) add("err","You are rebuilding in the delivery job",
+    "This is the most expensive mistake on the board. A second build produces a different digest, so whatever staging approved is not what production runs. Promote the digest instead.");
+  if(placed.cd.indexOf("direct") !== -1) add("err","Setting the image directly on production",
+    "Two problems: the tag is latest, so you cannot tell what is running, and the change exists only in the cluster, so the next reconcile or the next person undoes it silently. Write the desired state down.");
+  if(all.indexOf("keys") !== -1) add("err","Static cloud keys in the job",
+    "A long lived secret in a workflow is readable by anything that can run the workflow and is almost never rotated. Use OIDC federation and the token expires in minutes, scoped to this repository.");
+
+  /* dependencies */
+  ["ci","cd"].forEach(function(z){
+    placed[z].forEach(function(id, i){
+      CAT[id].needs.forEach(function(n){
+        const at = placed[z].indexOf(n);
+        if(at === -1){
+          add("err","“"+CAT[id].label+"” has nothing to work with",
+            "It needs “"+CAT[n].label+"” and that step is not in this job. In a real run this is the failure that reads as a confusing path error rather than a missing step.");
+        } else if(at > i){
+          add("err","“"+CAT[id].label+"” runs before “"+CAT[n].label+"”",
+            "The thing it operates on does not exist yet at that point in the job.");
+        }
+      });
+    });
+  });
+
+  /* ordering economics */
+  const ci = placed.ci;
+  const pos = function(id){ return ci.indexOf(id); };
+  const cheapAfterExpensive = [
+    ["fmt","dbuild"],["lint","dbuild"],["secrets","dbuild"],["fmt","unit"],["lint","unit"],["secrets","unit"],["lint","itest"],["unit","itest"]
+  ];
+  cheapAfterExpensive.forEach(function(p){
+    const a = pos(p[0]), b = pos(p[1]);
+    if(a !== -1 && b !== -1 && a > b){
+      let wasted = 0;
+      for(let i=b;i<a;i++) wasted += CAT[ci[i]].cost;
+      add("warn","“"+CAT[p[0]].label+"” runs after “"+CAT[p[1]].label+"”",
+        "Both can fail, but one is cheap and one is not. In this order a failure in “"+CAT[p[0]].label+"” costs you "+wasted+" extra seconds every time, because you paid for the expensive step first. Gates belong in ascending order of cost.");
+    }
+  });
+
+  /* substantive gaps */
+  if(ci.length && ci[0] !== "checkout" && ci.indexOf("checkout") !== -1)
+    add("warn","Checkout is not the first step","Everything that reads your source needs it. Putting it first is not a rule, it is just the only order that works.");
+  if(ci.indexOf("push") !== -1 && ci.indexOf("iscan") === -1)
+    add("warn","Publishing without scanning","Once a digest is in the registry something can deploy it. Scan before you publish, not after.");
+  if(ci.indexOf("push") !== -1 && ci.indexOf("unit") === -1)
+    add("err","Publishing an artifact that no test has seen","The point of integration is that an artifact is evidence a commit works. Without tests before the push, the registry fills up with unproven images.");
+  if(ci.indexOf("push") !== -1 && pos("push") < pos("itest") && pos("itest") !== -1)
+    add("warn","Publishing before the integration tests finish","Defensible if you publish to a quarantine repository and promote on pass. If this is your only registry, you have just published something you have not finished proving.");
+  if(placed.cd.indexOf("canary") !== -1 && placed.cd.indexOf("approval") !== -1 && placed.cd.indexOf("approval") > placed.cd.indexOf("canary"))
+    add("err","Approval comes after the canary","Ten percent of your users have already met the new version by the time anyone is asked. Either the gate is before the traffic or it is not a gate.");
+  if(placed.cd.indexOf("canary") === -1 && placed.cd.indexOf("full") !== -1)
+    add("warn","Full rollout with no canary","Everyone meets the new version at the same moment. Acceptable with a fast rollback and real alerting, expensive without them.");
+  if(placed.cd.length && placed.cd.indexOf("slo") === -1)
+    add("warn","Nothing watches the result","Delivery ends when you know the release is healthy, not when the rollout command returns.");
+
+  /* credit where due */
+  if(ci.indexOf("secrets") !== -1 && pos("secrets") <= 2) add("good","Secret scan runs early","Ten seconds, and it is the one failure you cannot clean up after: a pushed credential is a leaked credential.");
+  if(ci.indexOf("oidc") !== -1 && all.indexOf("keys") === -1) add("good","Federated credentials, no stored keys","Short lived and scoped. This is the single highest value change most pipelines can make.");
+  if(ci.indexOf("sign") !== -1 && ci.indexOf("sbom") !== -1) add("good","Signed with an SBOM","You can answer what is in it and who built it, which is what every supply chain question eventually reduces to.");
+  if(placed.cd.indexOf("resolve") !== -1 && placed.cd[0] === "resolve") add("good","Delivery starts by verifying the artifact","The input is a digest with a signature you check, not a branch you trust.");
+  if(!f.filter(function(x){ return x.k === "err"; }).length && ci.length && placed.cd.length)
+    add("good","No ordering or boundary errors","Both jobs are internally consistent and the handoff is intact. Worth comparing against the default to see where you chose differently.");
+  return f;
+}
+
+document.getElementById("btn-check").addEventListener("click", function(){
+  const f = validate();
+  const el = document.getElementById("findings");
+  el.innerHTML = "";
+  const order = { err:0, warn:1, good:2 };
+  f.sort(function(a,b){ return order[a.k]-order[b.k]; }).forEach(function(x){
+    const d = document.createElement("div");
+    d.className = "f "+x.k;
+    d.innerHTML = "<b>"+(x.k==="err"?"problem":x.k==="warn"?"worth reconsidering":"good call")+"</b><strong style='display:block;margin-bottom:4px'>"+x.t+"</strong><p>"+x.b+"</p>";
+    el.appendChild(d);
+  });
+});
+
+document.getElementById("btn-clear").addEventListener("click", function(){
+  placed.ci = []; placed.cd = [];
+  document.getElementById("findings").innerHTML = "";
+  paintAll();
+});
+document.getElementById("btn-preset").addEventListener("click", function(){
+  placed.ci = ["checkout","secrets","fmt","cache","deps","lint","unit","cov","dbuild","iscan","sign","itest","oidc","push"];
+  placed.cd = ["resolve","setdev","syncdev","smoke","setstg","approval","canary","full","slo"];
+  document.getElementById("findings").innerHTML = "";
+  paintAll();
+});
+
+const bldCon = document.getElementById("bld-console");
+let bldRun = 0;
+document.getElementById("btn-runmine").addEventListener("click", async function(){
+  const my = ++bldRun;
+  bldCon.innerHTML = "";
+  const w = function(k,t){ const e=document.createElement("span"); e.className="l "+k; e.textContent=t; bldCon.appendChild(e); bldCon.scrollTop=bldCon.scrollHeight; };
+  const sl = function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
+  if(!placed.ci.length && !placed.cd.length){ w("err","Both jobs are empty. Nothing to run."); return; }
+  const errs = validate().filter(function(x){ return x.k === "err"; });
+  let t = 0;
+  for(const z of ["ci","cd"]){
+    if(!placed[z].length) continue;
+    w("hdr","// job: "+(z==="ci"?"integration":"delivery")+"  ("+placed[z].length+" steps)");
+    for(const id of placed[z]){
+      await sl(220); if(my !== bldRun) return;
+      const s = CAT[id];
+      w("cmd", s.cmd);
+      t += s.cost;
+      const missing = s.needs.filter(function(n){ return placed[z].indexOf(n) === -1 || placed[z].indexOf(n) > placed[z].indexOf(id); });
+      if(missing.length){
+        w("err","failed after "+s.cost+"s: requires "+missing.map(function(n){ return CAT[n].label; }).join(", ")+", which has not run in this job");
+        w("err","job failed at "+fmt(t)+". Later steps skipped.");
+        w("note","Press Check my pipeline for what to move.");
+        return;
+      }
+      if(s.trap){ w("warn","completed in "+s.cost+"s, and it should not be here. See the report."); }
+      else { w("ok","completed in "+s.cost+"s"); }
+    }
+  }
+  await sl(200);
+  w("hdr","// summary");
+  w(errs.length?"warn":"ok","your pipeline ran in "+fmt(t)+" with "+errs.length+" structural problem"+(errs.length===1?"":"s")+".");
+  if(errs.length) w("note","It ran, which is the trap: a pipeline can be green and still be wrong. Press Check my pipeline.");
+});
+
+palSearch.addEventListener("input", paintPalette);
+paintAll();
+
+/* =======================================================================
+   7. WORKFLOW FILES
+   ======================================================================= */
+const LANG = {
+  go:{ setup:"      - uses: actions/setup-go@v5\n        with:\n          go-version: '1.23'\n          cache: true",
+       lint:"      - run: golangci-lint run ./...",
+       test:"      - run: go test ./... -race -coverprofile=cover.out\n      - run: |\n          pct=$(go tool cover -func=cover.out | awk 'END{print substr($3,1,length($3)-1)}')\n          awk -v p=\"$pct\" 'BEGIN{exit !(p>=80)}'" },
+  node:{ setup:"      - uses: actions/setup-node@v4\n        with:\n          node-version: '22'\n          cache: npm\n      - run: npm ci",
+       lint:"      - run: npx eslint . --max-warnings 0",
+       test:"      - run: npx vitest run --coverage.enabled --coverage.thresholds.lines=80" },
+  python:{ setup:"      - uses: astral-sh/setup-uv@v5\n      - run: uv sync --frozen",
+       lint:"      - run: uv run ruff check .",
+       test:"      - run: uv run pytest --cov=src --cov-fail-under=80" }
+};
+const G = function(id){ return document.getElementById(id); };
+
+function ciYaml(){
+  const L = LANG[G("o-lang").value];
+  const runsOn = G("o-runner").value === "arc" ? "arc-runner-set" : "ubuntu-latest";
+  let y = "name: ci\n\n";
+  y += "# integration listens to code events only. it never deploys.\n";
+  y += "on:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\n  merge_group:\n\n";
+  if(G("o-cancel").checked)
+    y += "concurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true\n\n";
+  y += "permissions:\n  contents: read\n"+(G("o-oidc").checked?"  id-token: write   # swap this job's identity for a short lived AWS one\n":"")+"\n";
+  y += "jobs:\n";
+  const verify = G("o-lint").checked || G("o-test").checked;
+  if(verify){
+    y += "  verify:\n    runs-on: "+runsOn+"\n    steps:\n      - uses: actions/checkout@v4\n"+L.setup+"\n";
+    if(G("o-lint").checked) y += L.lint+"\n";
+    if(G("o-test").checked) y += L.test+"\n";
+    y += "\n";
+  }
+  if(G("o-build").checked){
+    y += "  image:\n"+(verify?"    needs: [verify]\n":"")+"    runs-on: "+runsOn+"\n";
+    y += "    outputs:\n      digest: ${{ steps.push.outputs.digest }}\n    steps:\n";
+    y += "      - uses: actions/checkout@v4\n      - uses: docker/setup-buildx-action@v3\n";
+    if(G("o-oidc").checked)
+      y += "      - uses: aws-actions/configure-aws-credentials@v4\n        with:\n          role-to-assume: arn:aws:iam::1234:role/gha-push\n          aws-region: ap-south-1\n      - uses: aws-actions/amazon-ecr-login@v2\n        id: ecr\n";
+    y += "      # the tag is the commit. never latest.\n";
+    y += "      - uses: docker/build-push-action@v6\n        id: push\n        with:\n";
+    y += "          push: ${{ github.event_name != 'pull_request' }}\n";
+    y += "          tags: ${{ steps.ecr.outputs.registry }}/payments:${{ github.sha }}\n";
+    y += "          cache-from: type=gha\n          cache-to: type=gha,mode=max\n";
+    if(G("o-scan").checked)
+      y += "      - uses: aquasecurity/trivy-action@0.28.0\n        with:\n          image-ref: ${{ steps.ecr.outputs.registry }}/payments:${{ github.sha }}\n          severity: HIGH,CRITICAL\n          exit-code: '1'\n";
+    if(G("o-sign").checked)
+      y += "      - uses: sigstore/cosign-installer@v3\n      - uses: anchore/sbom-action@v0\n        with:\n          image: payments@${{ steps.push.outputs.digest }}\n      # sign the digest, never the tag\n      - run: cosign sign --yes payments@${{ steps.push.outputs.digest }}\n";
+  }
+  y += "\n# integration ends here. the published digest is the only output,\n# and it is what cd.yml listens for.\n";
+  return y;
+}
+
+function cdYaml(){
+  const runsOn = G("o-runner").value === "arc" ? "arc-runner-set" : "ubuntu-latest";
+  let y = "name: cd\n\n";
+  y += "# delivery never listens to pushes. its input is an artifact.\n";
+  y += "on:\n";
+  y += "  workflow_run:\n    workflows: [ci]\n    types: [completed]\n    branches: [main]\n";
+  y += "  workflow_dispatch:\n    inputs:\n      digest:\n        description: promote a specific digest\n        required: true\n\n";
+  y += "concurrency:\n  group: cd-payments\n  cancel-in-progress: false   # never cancel a half finished rollout\n\n";
+  y += "permissions:\n  contents: write\n  id-token: write\n\n";
+  y += "jobs:\n";
+  y += "  resolve:\n    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}\n";
+  y += "    runs-on: "+runsOn+"\n    outputs:\n      digest: ${{ steps.pick.outputs.digest }}\n    steps:\n";
+  y += "      - id: pick\n        run: echo \"digest=${{ inputs.digest || needs_digest }}\" >> $GITHUB_OUTPUT\n";
+  y += "      - run: cosign verify payments@${{ steps.pick.outputs.digest }}\n\n";
+  if(G("o-dev").checked){
+    y += "  dev:\n    needs: [resolve]\n    runs-on: "+runsOn+"\n    environment: dev   # no reviewers, this one is automatic\n    steps:\n";
+    y += "      # write desired state to git, let the controller converge.\n";
+    y += "      # rollback then becomes a revert anyone can review.\n";
+    y += "      - run: |\n          yq -i '.image.digest = \"${{ needs.resolve.outputs.digest }}\"' envs/dev/values.yaml\n          git commit -am 'dev: ${{ needs.resolve.outputs.digest }}' && git push\n\n";
+  }
+  if(G("o-smoke").checked){
+    y += "  staging:\n    needs: ["+(G("o-dev").checked?"dev":"resolve")+"]\n    runs-on: "+runsOn+"\n    environment: staging\n    steps:\n";
+    y += "      - run: curl -sf https://dev.payments.internal/healthz\n";
+    y += "      - run: k6 run --vus 50 --duration 60s smoke.js\n";
+    y += "      - run: |\n          yq -i '.image.digest = \"${{ needs.resolve.outputs.digest }}\"' envs/staging/values.yaml\n          git commit -am 'staging: promote' && git push\n\n";
+  }
+  y += "  production:\n    needs: ["+(G("o-smoke").checked?"staging":(G("o-dev").checked?"dev":"resolve"))+"]\n    runs-on: "+runsOn+"\n";
+  if(G("o-approve").checked)
+    y += "    # required reviewers live on the environment, not in this file.\n    # the job starts, then waits for a person.\n";
+  y += "    environment: production\n    steps:\n";
+  if(G("o-canary").checked){
+    y += "      - run: kubectl argo rollouts set image payments api=payments@${{ needs.resolve.outputs.digest }}\n";
+    y += "      # analysis compares the canary against the live baseline\n      # and aborts on its own if error rate or latency regress.\n";
+    y += "      - run: kubectl argo rollouts status payments --watch --timeout 15m\n";
+  } else {
+    y += "      - run: |\n          yq -i '.image.digest = \"${{ needs.resolve.outputs.digest }}\"' envs/prod/values.yaml\n          git commit -am 'prod: release' && git push\n";
+  }
+  return y;
+}
+
+let whichFile = "ci";
+function paintYaml(){
+  const raw = whichFile === "ci" ? ciYaml() : cdYaml();
+  const esc = raw.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  document.getElementById("yaml-out").innerHTML = esc.split("\n").map(function(line){
+    if(/^\s*#/.test(line)) return '<span class="c">'+line+'</span>';
+    return line.replace(/^(\s*-?\s*)([A-Za-z0-9_.-]+)(:)/, '$1<span class="k">$2</span>$3');
+  }).join("\n");
+}
+["o-lang","o-runner","o-lint","o-test","o-cancel","o-build","o-scan","o-sign","o-oidc","o-dev","o-smoke","o-approve","o-canary"]
+  .forEach(function(id){ G(id).addEventListener("change", paintYaml); });
+G("ft-ci").addEventListener("click", function(){ whichFile="ci"; G("ft-ci").setAttribute("aria-pressed","true"); G("ft-cd").setAttribute("aria-pressed","false"); paintYaml(); });
+G("ft-cd").addEventListener("click", function(){ whichFile="cd"; G("ft-cd").setAttribute("aria-pressed","true"); G("ft-ci").setAttribute("aria-pressed","false"); paintYaml(); });
+G("btn-copy").addEventListener("click", function(){
+  const b = this;
+  navigator.clipboard.writeText(whichFile==="ci"?ciYaml():cdYaml()).then(function(){
+    b.textContent = "Copied"; setTimeout(function(){ b.textContent = "Copy this file"; }, 1400);
+  }).catch(function(){
+    b.textContent = "Select the text to copy"; setTimeout(function(){ b.textContent = "Copy this file"; }, 2200);
+  });
+});
+paintYaml();
+
+/* =======================================================================
+   8. PROMOTION AND STRATEGIES
+   ======================================================================= */
+const ENVS = [
+  {name:"dev", gate:"automatic on a new digest", traffic:"internal only"},
+  {name:"staging", gate:"automatic after the dev smoke test", traffic:"synthetic load"},
+  {name:"production", gate:"approval by platform oncall", traffic:"real users"}
+];
+let promoStep = 0, promoMode = "promote";
+function paintPromo(){
+  const el = document.getElementById("promo");
+  el.innerHTML = "";
+  ENVS.forEach(function(e,i){
+    const live = i < promoStep;
+    let sha, col;
+    if(!live){ sha = "nothing deployed yet"; col = "var(--dim)"; }
+    else if(promoMode === "promote"){ sha = "payments@"+DIGEST; col = "var(--go)"; }
+    else { sha = "payments@sha256:"+["7c4e1f0a","b1d93e55","04fa7c2e"][i]+"..."; col = "var(--wait)"; }
+    const d = document.createElement("div");
+    d.className = "env";
+    d.innerHTML = "<h4>"+e.name+"</h4><div class='sha' style='color:"+col+"'>"+sha+"</div>"+
+      "<div class='meta'>gate: "+e.gate+"<br>traffic: "+e.traffic+"</div>";
+    el.appendChild(d);
+  });
+  const w = document.getElementById("promo-why");
+  if(promoMode === "promote"){
+    w.innerHTML = "<h4>Promotion is a config change</h4><p>"+
+      (promoStep===0 ? "Nothing is deployed. Press Promote to move the digest that integration produced into dev."
+       : promoStep<3 ? "Same digest, next environment. The only thing that changed is which values file points at it."
+       : "All three environments run byte for byte the same image. The staging sign off means something, because production runs what staging tested.")+"</p>";
+  } else {
+    w.innerHTML = "<h4>Rebuilding per environment breaks the chain</h4><p>Three builds, three digests, three sets of transitive dependencies resolved at three different moments. Staging passed, and production is running a binary no test has ever seen. This is the most common reason behind the phrase it worked in staging.</p>";
+  }
+}
+document.getElementById("btn-promote").addEventListener("click", function(){ promoMode="promote"; if(promoStep<3) promoStep++; paintPromo(); });
+document.getElementById("btn-rebuild").addEventListener("click", function(){ promoMode="rebuild"; promoStep=3; paintPromo(); });
+document.getElementById("btn-promo-reset").addEventListener("click", function(){ promoMode="promote"; promoStep=0; paintPromo(); });
+paintPromo();
+
+const STRATS = [
+  { id:"recreate", label:"Recreate", steps:[[100,0,0],[0,0,100],[0,100,0]],
+    ledger:{downtime:"yes, seconds to minutes",cost:"1x capacity",blast:"everyone, briefly",rollback:"another full restart"},
+    note:"Stop the old, start the new. Honest and simple, and fine for a batch job or an internal tool. Never for something a user is holding." },
+  { id:"rolling", label:"Rolling update", steps:[[100,0,0],[66,34,0],[33,67,0],[0,100,0]],
+    ledger:{downtime:"none",cost:"about 1.25x while rolling",blast:"a growing share, gradually",rollback:"roll the other way, same speed"},
+    note:"The Kubernetes default. Replace pods a few at a time with readiness probes deciding when each one counts. Both versions serve at once, so your API and your database schema have to tolerate that." },
+  { id:"blue", label:"Blue green", steps:[[100,0,0],[100,0,0],[0,100,0]],
+    ledger:{downtime:"none",cost:"2x, both stacks run",blast:"everyone, at the switch",rollback:"flip the router back, seconds"},
+    note:"Stand the new version up entirely, test it with no traffic, then move the whole fleet in one switch. The fastest rollback there is, paid for with double the infrastructure." },
+  { id:"canary", label:"Canary", steps:[[100,0,0],[90,10,0],[50,50,0],[0,100,0]],
+    ledger:{downtime:"none",cost:"about 1.1x",blast:"a small, chosen slice",rollback:"aborts itself on metrics"},
+    note:"Send a slice of real traffic to the new version and compare its error rate and latency against the old. The only strategy that finds failures needing real traffic, and the only one that is worthless without real monitoring." }
+];
+let stratIdx = 3, stratPos = 0, stratTimer = null;
+const stratRow = document.getElementById("strat-row");
+STRATS.forEach(function(s,i){
+  const b = document.createElement("button");
+  b.className = "evt"; b.textContent = s.label;
+  b.setAttribute("aria-pressed", i===stratIdx?"true":"false");
+  b.addEventListener("click", function(){
+    stratRow.querySelectorAll(".evt").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+    b.setAttribute("aria-pressed","true"); stratIdx = i; playStrat();
+  });
+  stratRow.appendChild(b);
+});
+function paintStrat(){
+  const s = STRATS[stratIdx], f = s.steps[stratPos], bar = document.getElementById("bar").children;
+  bar[0].style.width = f[0]+"%"; bar[1].style.width = f[1]+"%"; bar[2].style.width = f[2]+"%";
+  document.getElementById("ledger").innerHTML =
+    "<div><span>downtime</span><b>"+s.ledger.downtime+"</b></div>"+
+    "<div><span>capacity cost</span><b>"+s.ledger.cost+"</b></div>"+
+    "<div><span>blast radius</span><b>"+s.ledger.blast+"</b></div>"+
+    "<div><span>rollback</span><b>"+s.ledger.rollback+"</b></div>";
+  document.getElementById("strat-note").textContent = s.note;
+}
+function playStrat(){
+  clearInterval(stratTimer); stratPos = 0; paintStrat();
+  stratTimer = setInterval(function(){
+    stratPos++;
+    if(stratPos >= STRATS[stratIdx].steps.length){ clearInterval(stratTimer); stratPos = STRATS[stratIdx].steps.length-1; return; }
+    paintStrat();
+  }, 900);
+}
+playStrat();
+
+/* =======================================================================
+   9. QUIZ
+   ======================================================================= */
+const QUIZ = [
+  { q:"What triggers continuous delivery?",
+    opts:["A push to any branch","A new artifact becoming available, or someone asking for a specific digest to move","The nightly schedule","A merge to main, always"],
+    a:1,
+    why:"Delivery takes a digest as input. That is what lets you redeploy an old build, roll back in seconds, or ship the same image to a new region without touching CI. If a branch push is the only thing that can deploy for you, the two systems are fused." },
+  { q:"Your CI is green on every pull request, but main keeps breaking. Which rule most likely fixes it?",
+    opts:["Require signed commits","Require linear history","Require branches to be up to date, or better, use a merge queue","Increase the coverage threshold"],
+    a:2,
+    why:"Each PR was tested against an older main, so nothing tested the combination. Up to date branches catch it by forcing a rebase and re-run; a merge queue catches it without making everyone rebase all day." },
+  { q:"A teammate says the pipeline did not run on their branch. Where do you look first?",
+    opts:["Runner capacity","The event filters in the workflow file","The branch protection ruleset","The registry credentials"],
+    a:1,
+    why:"CI is event driven, so a run that never started is nearly always a filter mismatch: wrong branch pattern, a path filter that excluded their files, or the workflow file not existing on the branch they pushed. A queued-but-not-started run is the capacity question, and that looks different." },
+  { q:"Your pipeline builds an image, tests it in staging, then builds it again for the production job. What is the problem?",
+    opts:["It doubles the build minutes","Nothing, as long as both use the same Dockerfile","The production image is an untested artifact, so the staging result does not apply to it","Production should build from a tag"],
+    a:2,
+    why:"Two builds from the same source can still differ: base image updates, floating dependency versions, a different moment in time. Build once and promote the digest. The wasted minutes are real but they are the smaller cost." },
+  { q:"Why tag images with the commit SHA rather than latest?",
+    opts:["SHAs are shorter","Registries charge less for immutable tags","latest is mutable, so a running container cannot be traced to the source that produced it","Kubernetes refuses to pull latest"],
+    a:2,
+    why:"latest points at whatever was pushed most recently, so two nodes can run different images for the same tag and you cannot answer what is in production. A SHA tag, or better the digest, is a permanent identity." },
+  { q:"A workflow needs to push to ECR. How should it get credentials?",
+    opts:["An IAM user access key in repository secrets","OIDC federation, exchanging the job identity for a short lived role session","An encrypted key committed to the repo","The runner node's instance profile"],
+    a:1,
+    why:"A stored key is long lived, usable by anything that can run a workflow, and rarely rotated. OIDC gives a token scoped to the repository and branch that expires in minutes. The node instance profile is worse than it looks, because every job on that runner inherits it." },
+  { q:"Your pipeline runs the container build before linting. Why reorder it?",
+    opts:["Builds are less reliable than linters","Linters need the image","The cheapest gates should fail first, so a formatting error does not cost you a full image build","Build caching only works after linting"],
+    a:2,
+    why:"Gate ordering is economics. Lint in 35 seconds, tests in 95, build in 110, integration in 160. In ascending order a trivial mistake costs 35 seconds instead of six minutes, and nothing else changes." },
+  { q:"A canary at 10% shows a 4% error rate against a 0.03% baseline. What should delivery do?",
+    opts:["Hold at 10% and page someone","Continue to 50% for a larger sample","Abort and shift traffic back to the previous digest automatically","Log a warning and complete the rollout"],
+    a:2,
+    why:"Automated analysis exists so the decision does not wait for a human at 02:00. Abort, roll back, keep the failed revision for debugging. Holding at 10% leaves users failing while someone finds the dashboard." }
+];
+let answered = 0;
+const quizEl = document.getElementById("quiz");
+QUIZ.forEach(function(item, qi){
+  const d = document.createElement("div");
+  d.className = "q";
+  const stem = document.createElement("p");
+  stem.className = "stem";
+  stem.innerHTML = "<i>question "+String(qi+1).padStart(2,"0")+"</i>"+item.q;
+  d.appendChild(stem);
+  const expl = document.createElement("div");
+  expl.className = "expl hidden";
+  expl.textContent = item.why;
+  item.opts.forEach(function(o, oi){
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = o;
+    b.addEventListener("click", function(){
+      const all = d.querySelectorAll(".opt");
+      all.forEach(function(x){ x.disabled = true; });
+      all[item.a].classList.add("right");
+      if(oi !== item.a) b.classList.add("wrong");
+      expl.classList.remove("hidden");
+      answered++;
+      document.getElementById("score").textContent = answered+" of "+QUIZ.length+" answered";
+    });
+    d.appendChild(b);
+  });
+  d.appendChild(expl);
+  quizEl.appendChild(d);
+});
+</script>
+</body>
+</html>
