@@ -1,27 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CI/CD Control Room (Copy)</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI/CD Control Room</title>
 <style>
-  :root{
-    --ink:#1B2130;
-    --ink2:#232B3D;
-    --ink3:#2B344A;
-    --rail:#3B4661;
-    --rail-soft:#2F3850;
-    --paper:#E9ECF3;
-    --muted:#95A2BF;
-    --dim:#6B789A;
-    --go:#3FB96B;
-    --motion:#58B8D6;
-    --wait:#F0A63C;
-    --stop:#E25555;
-    --mono:ui-monospace,"SF Mono",SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
-    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  }
-  *{box-sizing:border-box}
+    *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{background:var(--ink);color:var(--paper);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
   .wrap{max-width:1140px;margin:0 auto;padding:28px 20px 72px}
@@ -55,12 +36,12 @@
   .board-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--rail-soft);background:var(--ink3)}
   .ctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   button.btn{appearance:none;font-family:var(--sans);font-size:13.5px;font-weight:600;border:1px solid var(--rail);background:var(--ink2);color:var(--paper);padding:7px 13px;border-radius:3px;cursor:pointer}
-  button.btn:hover:not(:disabled){border-color:var(--motion);color:#fff}
+  button.btn:hover:not(:disabled){border-color:var(--motion);color:var(--paper)}
   button.btn:disabled{opacity:.4;cursor:not-allowed}
-  button.btn.primary{background:var(--motion);border-color:var(--motion);color:#0E1420}
-  button.btn.primary:hover:not(:disabled){background:#72c8e2}
-  button.btn.go{background:var(--go);border-color:var(--go);color:#0E1420}
-  button.btn.stop{background:var(--stop);border-color:var(--stop);color:#1a0b0b}
+  button.btn.primary{background:var(--motion);border-color:var(--motion);color:var(--on-motion)}
+  button.btn.primary:hover:not(:disabled){background:var(--motion-h)}
+  button.btn.go{background:var(--go);border-color:var(--go);color:var(--on-motion)}
+  button.btn.stop{background:var(--stop);border-color:var(--stop);color:var(--on-motion)}
   button.btn.sm{font-size:12px;padding:4px 8px;font-weight:500}
   button.btn:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
   .field{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
@@ -80,10 +61,10 @@
   .node:focus-visible{outline:2px solid var(--motion);outline-offset:1px}
   .node .num{font-family:var(--mono);font-size:11px;color:var(--dim)}
   .node .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .node[data-state=motion]{border-left-color:var(--motion);color:var(--paper);background:#1F2A38}
+  .node[data-state=motion]{border-left-color:var(--motion);color:var(--paper);background:var(--t-run)}
   .node[data-state=go]{border-left-color:var(--go);color:var(--paper)}
-  .node[data-state=wait]{border-left-color:var(--wait);color:var(--paper);background:#2A2416}
-  .node[data-state=stop]{border-left-color:var(--stop);color:var(--paper);background:#2B1A1C}
+  .node[data-state=wait]{border-left-color:var(--wait);color:var(--paper);background:var(--t-wait)}
+  .node[data-state=stop]{border-left-color:var(--stop);color:var(--paper);background:var(--t-stop)}
   .node[data-state=skip]{opacity:.38}
   .node[aria-current=true]{box-shadow:inset 0 0 0 1px var(--rail)}
   .node .lamp{width:11px;height:11px;border-radius:50%;background:var(--rail);flex:none}
@@ -103,14 +84,14 @@
   .detail dd{margin:3px 0 0;font-size:14px;color:var(--paper)}
   .detail dd.quiet{color:var(--muted)}
   .detail code,.ic{font-family:var(--mono);font-size:12.5px;background:var(--ink);border:1px solid var(--rail-soft);border-radius:3px;padding:1px 4px}
-  .console{background:#141A26;font-family:var(--mono);font-size:12.5px;line-height:1.65;padding:12px 14px;height:402px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+  .console{background:var(--term);font-family:var(--mono);font-size:12.5px;line-height:1.65;padding:12px 14px;height:402px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
   .console .l{display:block}
   .console .cmd{color:var(--paper)} .console .cmd::before{content:"$ ";color:var(--motion)}
   .console .out{color:var(--muted)} .console .ok{color:var(--go)}
   .console .warn{color:var(--wait)} .console .err{color:var(--stop)}
   .console .note{color:var(--motion);border-left:2px solid var(--rail);padding-left:8px;margin:4px 0}
   .console .hdr{color:var(--dim);margin-top:8px}
-  .gate{border:1px solid var(--wait);background:#2A2416;border-radius:3px;padding:12px 14px;margin-top:14px}
+  .gate{border:1px solid var(--wait);background:var(--t-wait);border-radius:3px;padding:12px 14px;margin-top:14px}
   .gate p{margin:0 0 10px;font-size:14px}
   .gate.hidden{display:none}
   .kpis{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;color:var(--muted);padding:10px 14px;border-top:1px solid var(--rail-soft);background:var(--ink3)}
@@ -132,7 +113,7 @@
   .evt-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
   .evt{appearance:none;border:1px solid var(--rail);background:var(--ink2);color:var(--muted);font-family:var(--mono);font-size:12.5px;padding:8px 11px;border-radius:3px;cursor:pointer}
   .evt:hover{color:var(--paper)}
-  .evt[aria-pressed=true]{background:var(--motion);border-color:var(--motion);color:#0E1420}
+  .evt[aria-pressed=true]{background:var(--motion);border-color:var(--motion);color:var(--on-motion)}
   .evt:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
   .matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
   .cell{border:1px solid var(--rail-soft);border-left:2px solid var(--rail);border-radius:3px;padding:8px 10px;font-size:13px;color:var(--dim);background:var(--ink2)}
@@ -159,11 +140,11 @@
   .sc .cmdline{font-family:var(--mono);font-size:11.5px;color:var(--dim);display:block;margin-top:2px}
   .sc .verdict{font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:2px;white-space:nowrap}
   .sc[data-v=blocked]{border-left-color:var(--stop)}
-  .sc[data-v=blocked] .verdict{background:#3A1E20;color:var(--stop)}
+  .sc[data-v=blocked] .verdict{background:var(--t-stop2);color:var(--stop)}
   .sc[data-v=allowed]{border-left-color:var(--go)}
-  .sc[data-v=allowed] .verdict{background:#16281D;color:var(--go)}
+  .sc[data-v=allowed] .verdict{background:var(--t-go);color:var(--go)}
   .sc[data-v=risky]{border-left-color:var(--wait)}
-  .sc[data-v=risky] .verdict{background:#2E2718;color:var(--wait)}
+  .sc[data-v=risky] .verdict{background:var(--t-wait2);color:var(--wait)}
   .verdict-box{border:1px solid var(--rail-soft);border-left:2px solid var(--motion);background:var(--ink);border-radius:3px;padding:13px;margin-top:14px;font-size:14px}
   .verdict-box h5{margin:0 0 6px;font-size:14px}
   .verdict-box p{margin:0 0 8px;color:var(--muted)}
@@ -200,9 +181,9 @@
   .zones{background:var(--ink2);padding:14px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   @media(max-width:700px){.zones{grid-template-columns:1fr}}
   .zone{border:1px dashed var(--rail);border-radius:3px;padding:10px;min-height:220px;background:var(--ink);transition:border-color .15s,background .15s}
-  .zone.over{border-color:var(--motion);background:#1C2735}
+  .zone.over{border-color:var(--motion);background:var(--t-over)}
   /* while a drag is in flight, make both targets obvious */
-  body.dragging .zone{border-color:var(--muted);background:#1A2130}
+  body.dragging .zone{border-color:var(--muted);background:var(--t-over)}
   body.dragging{cursor:grabbing}
   @media(prefers-reduced-motion:reduce){.zone{transition:none}}
   .zone h4{margin:0 0 2px;font-size:14px}
@@ -228,7 +209,7 @@
   .costbar span{display:block;font-family:var(--mono);font-size:11px;color:var(--dim)}
   .costbar b{font-size:15px;font-weight:600}
 
-  pre.yaml{margin:0;background:#141A26;font-family:var(--mono);font-size:12.5px;line-height:1.6;padding:14px;overflow:auto;max-height:640px;color:var(--paper)}
+  pre.yaml{margin:0;background:var(--term);font-family:var(--mono);font-size:12.5px;line-height:1.6;padding:14px;overflow:auto;max-height:640px;color:var(--paper)}
   pre.yaml .c{color:var(--dim)}
   pre.yaml .k{color:var(--motion)}
   .build{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:1px;background:var(--rail-soft);border:1px solid var(--rail-soft);border-radius:4px;overflow:hidden}
@@ -239,7 +220,7 @@
   .yaml-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:var(--ink3);border-bottom:1px solid var(--rail-soft);font-family:var(--mono);font-size:12px;color:var(--muted);flex-wrap:wrap}
   .file-tabs{display:flex;gap:4px}
   .file-tabs button{appearance:none;background:var(--ink);border:1px solid var(--rail-soft);color:var(--muted);font-family:var(--mono);font-size:11.5px;padding:5px 9px;border-radius:2px;cursor:pointer}
-  .file-tabs button[aria-pressed=true]{background:var(--motion);border-color:var(--motion);color:#0E1420}
+  .file-tabs button[aria-pressed=true]{background:var(--motion);border-color:var(--motion);color:var(--on-motion)}
 
   .strat-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
   .traffic{border:1px solid var(--rail-soft);border-radius:4px;background:var(--ink2);padding:16px}
@@ -247,7 +228,7 @@
   .bar i{display:block;transition:width .6s cubic-bezier(.4,0,.2,1);height:100%}
   @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
   .bar i.old{background:var(--rail)} .bar i.new{background:var(--go)}
-  .bar i.gap{background:repeating-linear-gradient(45deg,#2B1A1C,#2B1A1C 6px,var(--ink) 6px,var(--ink) 12px)}
+  .bar i.gap{background:repeating-linear-gradient(45deg,var(--t-stop),var(--t-stop) 6px,var(--ink) 6px,var(--ink) 12px)}
   .bar-key{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:9px}
   .ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
   .ledger div{border:1px solid var(--rail-soft);border-radius:3px;padding:10px;background:var(--ink)}
@@ -265,88 +246,153 @@
   .opt{display:block;width:100%;text-align:left;border:1px solid var(--rail-soft);background:var(--ink);color:var(--paper);font-family:var(--sans);font-size:14px;padding:9px 12px;border-radius:3px;margin-bottom:6px;cursor:pointer}
   .opt:hover:not(:disabled){border-color:var(--rail)}
   .opt:focus-visible{outline:2px solid var(--motion);outline-offset:1px}
-  .opt.right{border-color:var(--go);background:#16281D}
-  .opt.wrong{border-color:var(--stop);background:#2B1A1C}
+  .opt.right{border-color:var(--go);background:var(--t-go)}
+  .opt.wrong{border-color:var(--stop);background:var(--t-stop)}
   .opt:disabled{cursor:default}
   .expl{font-size:13.5px;color:var(--muted);border-left:2px solid var(--rail);padding-left:10px;margin-top:10px}
   .expl.hidden{display:none}
   .score{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:14px}
   footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--rail-soft);color:var(--dim);font-size:13px}
-</style>
-</head>
-<body>
+
+body[data-theme=gha]{color-scheme:dark;--bar:#010409;--ink:#0d1117;--ink2:#161b22;--ink3:#1c2128;--rail:#3d444d;--rail-soft:#30363d;
+ --paper:#e6edf3;--muted:#9198a1;--dim:#7d8590;--go:#3fb950;--motion:#4493f8;--motion-h:#58a6ff;--wait:#d29922;--stop:#f85149;
+ --on-motion:#0d1117;--t-run:#10233d;--t-wait:#2a2111;--t-stop:#2d1517;--t-go:#12261a;--t-stop2:#3d1d20;--t-wait2:#2e2512;--t-over:#14233a;--term:#010409;
+ --r:6px;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
+body[data-theme=jenkins]{color-scheme:light;--bar:#fff;--ink:#f4f5f6;--ink2:#fff;--ink3:#eef0f2;--rail:#aeb6bf;--rail-soft:#dce0e4;
+ --paper:#1d2227;--muted:#47525d;--dim:#66717c;--go:#2b8a3e;--motion:#0b6aa2;--motion-h:#095a8a;--wait:#a66300;--stop:#c8352a;
+ --on-motion:#fff;--t-run:#e6f1f8;--t-wait:#fdf3dc;--t-stop:#fbe9e7;--t-go:#e5f4e7;--t-stop2:#f8d7d3;--t-wait2:#fbe8bd;--t-over:#e6f1f8;--term:#fafbfc;
+ --r:3px;--sans:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
+body{transition:background .25s,color .25s}
+.appbar{background:var(--bar);border-bottom:1px solid var(--rail-soft)}
+.appbar .in{max-width:1140px;margin:0 auto;padding:11px 20px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.logo{width:26px;height:26px;border-radius:var(--r);display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--motion);color:var(--on-motion)}
+body[data-theme=jenkins] .logo{border-radius:50%}
+.brand{font-weight:600}.crumbs{flex:1;color:var(--muted);font-size:14px;min-width:160px}
+.pick{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.switch{display:flex;border:1px solid var(--rail);border-radius:var(--r);overflow:hidden}
+.switch button{appearance:none;border:0;background:var(--ink2);color:var(--muted);font:600 14px var(--sans);padding:8px 16px;cursor:pointer}
+.switch button+button{border-left:1px solid var(--rail)}
+.switch button[aria-pressed=true]{background:var(--motion);color:var(--on-motion)}
+.switch button:focus-visible{outline:2px solid var(--motion);outline-offset:-3px}
+body[data-theme=gha] button.btn.primary,body[data-theme=gha] .switch button[aria-pressed=true]{background:#238636;border-color:#2ea043;color:#fff}
+body[data-theme=gha] button.btn.primary:hover:not(:disabled){background:#2ea043}
+.wrap{padding-top:22px}
+header.mast{display:block;margin-bottom:14px}
+header.mast h1{font-family:var(--sans);font-size:clamp(24px,3.6vw,34px);font-weight:600;letter-spacing:-.02em;margin:0 0 6px}
+header.mast p{max-width:70ch}
+.rail{display:flex;overflow-x:auto;border:1px solid var(--rail-soft);border-radius:var(--r);background:var(--ink2);margin-bottom:18px}
+.rail button{flex:1 0 auto;min-width:118px;appearance:none;background:none;border:0;border-right:1px solid var(--rail-soft);padding:10px 14px;text-align:left;color:var(--muted);cursor:pointer;font:500 14px var(--sans)}
+.rail button:last-child{border-right:0}
+.rail button:hover{color:var(--paper)}
+.rail button:focus-visible{outline:2px solid var(--motion);outline-offset:-3px}
+.rail .n{display:block;font:11px var(--mono);color:var(--dim)}
+.rail button[aria-selected=true]{color:var(--paper);background:var(--ink3);box-shadow:inset 0 -3px 0 var(--motion)}
+.rail button.done .n::after{content:"  done";color:var(--go)}
+.guide{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 22px;border:1px solid var(--rail-soft);border-left:3px solid var(--motion);background:var(--ink2);border-radius:var(--r);padding:12px 16px;margin-bottom:24px;font-size:14.5px}
+.guide .s{font:600 12px var(--mono);color:var(--motion);align-self:center}.guide span b{color:var(--paper)}.guide span{color:var(--muted)}
+@media(max-width:760px){.guide{grid-template-columns:1fr}}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:34px;padding-top:18px;border-top:1px solid var(--rail-soft)}
+.pager .btn{padding:10px 18px;font-size:14.5px}
+.toolpick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+@media(max-width:700px){.toolpick{grid-template-columns:1fr}}
+.tcard{appearance:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;cursor:pointer;color:var(--paper);font:15px/1.5 var(--sans);padding:16px 18px;border:2px solid var(--rail-soft);border-radius:var(--r);background:var(--ink2)}
+.tcard:hover{border-color:var(--rail)}.tcard:focus-visible{outline:3px solid var(--motion);outline-offset:2px}
+.tcard[aria-checked=true]{border-color:var(--motion);box-shadow:0 0 0 3px color-mix(in srgb,var(--motion) 25%,transparent)}
+.tcard b{display:flex;align-items:center;gap:10px;font-size:18px;margin-bottom:4px}
+.tcard .lg{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--motion);color:var(--on-motion)}
+.tcard.j .lg{border-radius:50%}
+.tcard span{color:var(--muted);font-size:14px}
+.tcard em{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--motion)}
+.jcd{display:none;align-items:center;gap:8px;margin:-2px 0 14px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+body[data-theme=jenkins] .jcd{display:flex}
+.tcmp{display:grid;grid-template-columns:minmax(120px,1fr) 2fr 2fr;border:1px solid var(--rail-soft);border-radius:var(--r);overflow:hidden;margin-bottom:26px;font-size:13.5px;background:var(--ink2)}
+.tcmp>div{padding:9px 12px;border-bottom:1px solid var(--rail-soft);color:var(--muted)}
+.tcmp>div:nth-child(3n+1){color:var(--paper);font-weight:600}
+.tcmp .h{font-weight:700;color:var(--paper);background:var(--ink3)}
+.tcmp .act{color:var(--paper);background:color-mix(in srgb,var(--motion) 9%,transparent)}
+@media(max-width:700px){.tcmp{grid-template-columns:1fr 1fr}.tcmp>div:nth-child(3n+1){grid-column:1/-1;background:var(--ink3)}}
+.fl-presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.fl-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start;margin-top:14px}
+@media(max-width:1000px){.fl-grid{grid-template-columns:1fr}}
+.fl-side{position:sticky;top:12px}
+@media(max-width:1000px){.fl-side{position:static}}
+.fl-card{border:1px solid var(--rail-soft);background:var(--ink2);border-radius:var(--r);padding:14px 16px}
+.lanehd{margin:18px 0 8px;font-size:14px;color:var(--paper)}.lanehd small{color:var(--muted);font-weight:400;margin-left:8px}
+.lanehd:first-child{margin-top:0}
+.fl-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.fl-g{border:1px solid var(--rail-soft);background:var(--ink2);border-radius:var(--r);padding:8px 8px 6px}
+.fl-g .gh{display:flex;gap:8px;align-items:center;margin:2px 4px 2px;font-size:13px;font-weight:600}
+.fl-g .gn{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:11px var(--mono);background:var(--ink3);color:var(--muted);flex:none}
+.fl-g .gt{font:11px var(--mono);color:var(--dim);margin:0 4px 6px}
+.fl-g .gt b{color:var(--motion);font-weight:600}
+.fl-g.par .fl-steps{border-left:3px solid var(--motion);padding-left:6px;margin-left:2px}
+.fl-par{margin:0 4px 6px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.fl-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:4px 4px;border-left:2px solid transparent;border-radius:var(--r)}
+.fl-row[aria-current=true]{background:var(--ink3);border-left-color:var(--motion)}
+.fl-row .nm{appearance:none;background:none;border:0;color:var(--paper);font:13px/1.3 var(--sans);text-align:left;cursor:pointer;display:flex;gap:7px;align-items:flex-start;padding:3px 0}
+.fl-row .nm:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+.fl-row .lamp{width:9px;height:9px;border-radius:50%;background:var(--rail);flex:none;margin-top:4px}
+.fl-row[data-state=motion] .lamp{background:var(--motion)}.fl-row[data-state=go] .lamp{background:var(--go)}
+.fl-row[data-state=wait] .lamp{background:var(--wait)}.fl-row[data-state=stop] .lamp{background:var(--stop)}
+.fl-row.off .nm{opacity:.45;text-decoration:line-through}
+.fl-row .tag{font:10.5px var(--mono);color:var(--dim);white-space:nowrap}.fl-row .tag.human{color:var(--wait)}.fl-row .tag.warn{color:var(--stop)}
+.sw{position:relative;width:30px;height:18px;flex:none}
+.sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--rail);transition:background .15s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+i{background:var(--go)}.sw input:checked+i::after{transform:translateX(12px)}
+.sw input:focus-visible+i{outline:2px solid var(--motion);outline-offset:2px}
+.sw input:disabled{cursor:not-allowed}.sw.lock{opacity:.35}
+@media(prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
+#fl-detail h3{margin:0 0 2px;font-size:17px}
+#fl-detail .meta{font:12px var(--mono);color:var(--dim);margin-bottom:10px}
+#fl-detail p{margin:0 0 10px;font-size:14.5px}
+.kp,.sk,.pw,.nd{padding:8px 12px;margin-bottom:8px;border-left:3px solid var(--go);background:var(--ink);border-radius:0 var(--r) var(--r) 0;font-size:13.5px}
+.sk{border-left-color:var(--stop)}.pw{border-left-color:var(--motion)}.nd{border-left-color:var(--wait)}
+.kp b{color:var(--go)}.sk b{color:var(--stop)}.pw b{color:var(--motion)}.nd b{color:var(--wait)}
+.impl b{font-size:13px;color:var(--motion)}
+.impl pre,.fl-code{margin:6px 0 0;padding:10px 12px;background:var(--term);border:1px solid var(--rail-soft);border-radius:var(--r);font:12.5px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--paper)}
+.fl-code{max-height:520px;overflow:auto;white-space:pre}
+#fl-con{margin-top:12px;height:200px;border:1px solid var(--rail-soft);border-radius:var(--r)}
+.mx{display:grid;grid-template-columns:1fr auto;gap:4px 14px;width:100%;text-align:left;padding:11px 14px;margin-bottom:6px;border:1px solid var(--rail-soft);border-left:3px solid var(--rail);border-radius:var(--r);background:var(--ink2);color:var(--paper);font:14px var(--sans);cursor:pointer}
+.mx:hover{border-color:var(--rail)}.mx:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+.mx[data-k=pass],.mx[data-k=caught]{border-left-color:var(--go)}.mx[data-k=maybe],.mx[data-k=logged]{border-left-color:var(--wait)}.mx[data-k=escapes]{border-left-color:var(--stop)}
+.mx small{grid-column:1/-1;color:var(--muted);font-size:13px;line-height:1.45}
+.pl{font:600 12px var(--mono);padding:3px 9px;border-radius:99px;white-space:nowrap;align-self:start}
+.pl.go{background:var(--t-go);color:var(--go)}.pl.wait{background:var(--t-wait2);color:var(--wait)}.pl.stop{background:var(--t-stop2);color:var(--stop)}
+.fl-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.fl-tabs .grow{flex:1}.fl-tabs button[aria-pressed=true]{border-color:var(--motion);color:var(--motion)}
+.jcd .btn[aria-pressed=true]{border-color:var(--motion);color:var(--motion);font-weight:700}
+.jcd .btn[aria-pressed=true]::before{content:"\2713  "}
+.btn.sm{padding:6px 12px;font-size:13px}
+</style></head>
+<body data-theme="gha">
+<div class="appbar"><div class="in">
+  <span class="logo" id="logo">A</span><span class="brand" id="brand"></span><span class="crumbs" id="crumbs"></span>
+  <div class="pick">Show it as <div class="switch" role="group" aria-label="Choose a CI/CD tool">
+    <button id="t-gha" aria-pressed="true">GitHub Actions</button><button id="t-jenkins" aria-pressed="false">Jenkins</button></div></div>
+</div></div>
 <div class="wrap">
-
-  <header class="mast">
-    <div>
-      <h1>CI/CD Control Room</h1>
-      <p>Two separate machines, not one. Integration proves a commit and hands over an artifact. Delivery takes that artifact to users. Run each one, break it, and build your own.</p>
-    </div>
-    <div class="stack">
-      <label class="field">CI engine
-        <select id="eng-ci">
-          <option value="gha">GitHub Actions</option>
-          <option value="jenkins">Jenkins</option>
-        </select>
-      </label>
-      <label class="field">CD engine
-        <select id="eng-cd">
-          <option value="gha">GitHub Actions</option>
-          <option value="argo">Argo CD</option>
-        </select>
-      </label>
-    </div>
-  </header>
-
+  <header class="mast"><h1>CI/CD Control Room</h1>
+  <p>Two separate machines, not one, and two human gates. Integration proves a pull request and hands over an artifact. Delivery takes that artifact to users. Work through the eight steps in order. Start with the tool and the protection rules, because the pipeline depends on them.</p></header>
   <div class="strip">
-    <div class="lamp-key">
-      <span><i class="dot idle"></i>idle</span>
-      <span><i class="dot motion"></i>running</span>
-      <span><i class="dot go"></i>passed</span>
-      <span><i class="dot wait"></i>waiting on a human</span>
-      <span><i class="dot stop"></i>failed</span>
-    </div>
+    <div class="lamp-key"><span><i class="dot idle"></i>idle</span><span><i class="dot motion"></i>running</span><span><i class="dot go"></i>passed</span><span><i class="dot wait"></i>waiting on a human</span><span><i class="dot stop"></i>failed</span></div>
     <p class="stack-note" id="stack-note"></p>
   </div>
-
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" aria-selected="true" data-view="ci"><span class="tnum">01</span>Integration</button>
-    <button class="tab" role="tab" aria-selected="false" data-view="prot"><span class="tnum">02</span>Branch protection</button>
-    <button class="tab" role="tab" aria-selected="false" data-view="cd"><span class="tnum">03</span>Delivery</button>
-    <button class="tab" role="tab" aria-selected="false" data-view="bld"><span class="tnum">04</span>Assemble your own</button>
-    <button class="tab" role="tab" aria-selected="false" data-view="yaml"><span class="tnum">05</span>Workflow files</button>
-    <button class="tab" role="tab" aria-selected="false" data-view="ship"><span class="tnum">06</span>Rollout strategy</button>
-    <button class="tab" role="tab" aria-selected="false" data-view="quiz"><span class="tnum">07</span>Check yourself</button>
-  </div>
-
-  <!-- ================= CI ================= -->
-  <section class="view on" id="view-ci" role="tabpanel">
-    <h2 class="sec">What starts continuous integration</h2>
-    <p class="lede" id="ci-lede"></p>
-    <div class="evt-row" id="ci-evt"></div>
-    <div class="why" id="ci-why"></div>
-    <div class="matrix" id="ci-matrix"></div>
-
-    <h2 class="sec">Run integration</h2>
-    <p class="lede">Nine stages, two machines. It ends the moment a tested, scanned, signed artifact exists in a registry. Nothing here deploys anything.</p>
-    <div class="board" id="board-ci"></div>
-
-    <div class="handoff">
-      <h4>Where CI stops</h4>
-      <p>The output of integration is one immutable thing: <span class="mono">payments@sha256:7c4e1f0a...a91</span>, built from commit <span class="mono">9f2c1ab</span>, scanned and signed. It is running in exactly zero environments. Deciding to move it is a different system with a different trigger, which is the next board.</p>
+  <div class="rail" id="rail" role="tablist" aria-label="Steps"></div>
+<section class="view" id="view-prot" role="tabpanel"><div class="guide"><span class="s">Step 1 of 8</span><span><b>Do this: pick GitHub Actions or Jenkins, then switch protection rules on and off.</b></span><span>Next: design the pipeline on top of it.</span></div>
+    
+    <h2 class="sec">1. Choose the tool your pipeline runs on</h2>
+    <p class="lede">Everything after this depends on it: where the pipeline file lives, how parallel steps and approvals are written, and how bypass is controlled. The whole page, including the look, switches with your choice.</p>
+    <div class="toolpick" role="radiogroup" aria-label="CI/CD tool">
+      <button class="tcard" role="radio" data-tool="gha" aria-checked="true"><b><span class="lg">A</span>GitHub Actions</b><span>Pipelines are YAML files in your repository, run on GitHub-hosted or self-hosted runners. Nothing to install, nothing to upgrade.</span><em>Best when your code is already on GitHub and you want no servers to run.</em></button>
+      <button class="tcard j" role="radio" data-tool="jenkins" aria-checked="false"><b><span class="lg">J</span>Jenkins</b><span>Pipelines are a Jenkinsfile, run by a controller you operate on agents you control, often one Kubernetes pod per build. Maximum flexibility, plus plugins to maintain.</span><em>Best for an existing build estate, custom agents, or on-prem and air-gapped needs.</em></button>
     </div>
+    <div class="jcd"><span>With Jenkins, delivery runs in:</span><button class="btn sm" id="jcd-jenkins" aria-pressed="true">Jenkins deploy job</button><button class="btn sm" id="jcd-argo" aria-pressed="false">Argo CD (GitOps)</button></div>
+    <div class="tcmp" id="tcmp"></div>
 
-    <div class="cols3">
-      <div class="box"><span class="tag">definition</span><h4>Continuous integration</h4><p>Everyone merges into one shared branch often, and every merge is proven by an automated build and test run. It is a team habit that tooling enforces, not a product you install.</p></div>
-      <div class="box"><span class="tag">definition</span><h4>Continuous delivery</h4><p>Every commit that passes CI yields an artifact that is ready to release, and getting it to production takes one approval. Delivery is about readiness, not speed.</p></div>
-      <div class="box"><span class="tag">definition</span><h4>Continuous deployment</h4><p>No approval. Passing the gates is the decision. You earn this with small changes, real monitoring and fast rollback, which is why most teams deliberately stop at delivery.</p></div>
-    </div>
-  </section>
-
-  <!-- ================= BRANCH PROTECTION ================= -->
-  <section class="view" id="view-prot" role="tabpanel">
-    <h2 class="sec">CI only matters if the branch is protected</h2>
-    <p class="lede">A green pipeline that nobody is required to pass is a suggestion. Branch protection is what converts your checks into a condition of merging. Turn rules on and off on the left, then try to merge on the right and see what the forge allows. Every scenario here is one that happens on real teams.</p>
+    <h2 class="sec">2. Protect main before any pipeline exists</h2>
+    <p class="lede">The rules come before the pipeline because the pipeline relies on them: a green build nobody must pass is only a suggestion. Switch rules on and off on the left, then try things against main on the right.</p>
     <div class="prot">
       <div class="rules" id="rules">
         <div class="rhead">ruleset on: main</div>
@@ -362,14 +408,53 @@
     </div>
 
     <div class="cols3">
-      <div class="box"><span class="tag">the subtle one</span><h4>Require branches to be up to date</h4><p>Two pull requests can each be green on their own and broken together. Your branch was tested against an older main, so nothing ever tested the combination. This rule forces a rebase and a re-run before merging.</p></div>
-      <div class="box"><span class="tag">the scaling fix</span><h4>Merge queue</h4><p>Up to date branches do not scale: on a busy repository every merge invalidates every other PR and people rebase all day. A merge queue batches PRs, tests each batch against the real target, and merges only what passes.</p></div>
-      <div class="box"><span class="tag">the one people skip</span><h4>Apply to administrators</h4><p>A rule that admins bypass protects you from juniors and not from incidents. Most pipeline related outages involve someone with permissions taking a shortcut while under pressure.</p></div>
+      <div class="box"><span class="tag">two gates</span><h4>Different questions, different people</h4><p>SD3 review asks whether the change is built well and should exist. Stakeholder review asks whether this release should go into main now. Merging them into one review loses one of the two questions.</p></div>
+      <div class="box"><span class="tag">stale approvals</span><h4>Re-review after new commits</h4><p>An approval is for a diff. If the author pushes again afterwards, the approval no longer describes what will merge. Dismiss it automatically.</p></div>
+      <div class="box"><span class="tag">bypass, but never silent</span><h4>A small group, and a log</h4><p>Emergencies are real, so a named group may bypass. What makes that safe is not trusting them but recording every use and reviewing the record.</p></div>
     </div>
   </section>
+<section class="view" id="view-flow" role="tabpanel"><div class="guide"><span class="s">Step 2 of 8</span><span><b>Do this: switch steps off, turn parallel on and off, and click a risk to watch it travel.</b></span><span>Next: run CI step by step.</span></div>
+  <h2 class="sec">Design your pipeline</h2>
+  <p class="lede">Built on the tool and protection rules you chose in step 1. A pull request starts CI. Steps with a blue bar run <b>side by side</b>, so only the slowest one sets the time. After CI passes, SD3 signs off and the artifact gets its digest. That starts CD, where stakeholders approve before anything merges into main and goes live. Switch any step off to see what you stop catching.</p>
+  <div class="fl-presets"><span>Start from:</span>
+    <button class="btn sm" data-p="all">Your proposed flow</button><button class="btn sm" data-p="mach">Machines only, no human gates</button><button class="btn sm" data-p="min">Bare minimum</button>
+    <button class="btn sm" data-p="seq">Run everything one after another</button><button class="btn sm" data-p="par">Run independent steps in parallel</button></div>
+  <div class="costbar" id="fl-sum"></div>
+  <div class="fl-grid">
+    <div id="fl-graph"></div>
+    <div class="fl-side"><div class="fl-card" id="fl-detail"></div><div class="console" id="fl-con" aria-live="polite"></div></div>
+  </div>
+  <h2 class="sec">What your setup catches</h2>
+  <p class="lede">Eleven realistic situations, each tested against the steps you left on. Click one to watch it travel through the pipeline above.</p>
+  <div id="fl-mx"></div>
+  <h2 class="sec">Your pipeline as code</h2>
+  <p class="lede" id="fl-file-lede"></p>
+  <div class="fl-tabs"><button class="btn sm" id="fl-tab-ci" aria-pressed="true">CI file</button><button class="btn sm" id="fl-tab-cd" aria-pressed="false">CD file</button><span class="grow"></span><button class="btn sm" id="fl-copy">Copy</button></div>
+  <pre class="fl-code" id="fl-code" tabindex="0"></pre>
+</section>
+<section class="view" id="view-ci" role="tabpanel"><div class="guide"><span class="s">Step 3 of 8</span><span><b>Do this: pick what starts CI, run it, and approve the SD3 gate.</b></span><span>Next: CD in detail.</span></div>
+    <h2 class="sec">What starts continuous integration</h2>
+    <p class="lede" id="ci-lede"></p>
+    <div class="evt-row" id="ci-evt"></div>
+    <div class="why" id="ci-why"></div>
+    <div class="matrix" id="ci-matrix"></div>
 
-  <!-- ================= CD ================= -->
-  <section class="view" id="view-cd" role="tabpanel">
+    <h2 class="sec">Run integration</h2>
+    <p class="lede">Ten stages: nine automatic, one human gate. It ends when a tested, scanned and SD3-approved artifact has a digest in the registry. Nothing here deploys anything.</p>
+    <div class="board" id="board-ci"></div>
+
+    <div class="handoff">
+      <h4>Where CI stops</h4>
+      <p>The output of integration is one immutable thing: <span class="mono">payments@sha256:7c4e1f0a...a91</span>, built from commit <span class="mono">9f2c1ab</span>, scanned and signed. It is running in exactly zero environments. Deciding to move it is a different system with a different trigger, which is the next board.</p>
+    </div>
+
+    <div class="cols3">
+      <div class="box"><span class="tag">definition</span><h4>Continuous integration</h4><p>Everyone merges into one shared branch often, and every merge is proven by an automated build and test run. It is a team habit that tooling enforces, not a product you install.</p></div>
+      <div class="box"><span class="tag">definition</span><h4>Continuous delivery</h4><p>Every commit that passes CI yields an artifact that is ready to release, and getting it to production takes one approval. Delivery is about readiness, not speed.</p></div>
+      <div class="box"><span class="tag">definition</span><h4>Continuous deployment</h4><p>No approval. Passing the gates is the decision. You earn this with small changes, real monitoring and fast rollback, which is why most teams deliberately stop at delivery.</p></div>
+    </div>
+  </section>
+<section class="view" id="view-cd" role="tabpanel"><div class="guide"><span class="s">Step 4 of 8</span><span><b>Do this: choose a delivery trigger, run it, and approve as a stakeholder.</b></span><span>Next: how new versions replace old ones.</span></div>
     <h2 class="sec">What starts continuous delivery</h2>
     <p class="lede" id="cd-lede"></p>
     <div class="evt-row" id="cd-evt"></div>
@@ -385,9 +470,32 @@
       <p>Independent systems mean you can redeploy yesterday's artifact without rebuilding it, roll back without reverting code, deploy the same digest to a new region without touching CI, and let a failing CI run block merges without taking production with it. If your only way to deploy is to push a commit, you do not have delivery, you have a build script with side effects.</p>
     </div>
   </section>
+<section class="view" id="view-ship" role="tabpanel"><div class="guide"><span class="s">Step 5 of 8</span><span><b>Do this: promote one step, rebuild per environment, then pick a strategy.</b></span><span>Next: assemble a pipeline yourself.</span></div>
+    <h2 class="sec">One artifact, many environments</h2>
+    <p class="lede">The image built from a commit is built once. Promoting it changes configuration, never code. If staging and production run different binaries, staging proved nothing.</p>
+    <div class="ctrls" style="margin-bottom:14px">
+      <button class="btn" id="btn-promote">Promote one step</button>
+      <button class="btn" id="btn-rebuild">Rebuild per environment</button>
+      <button class="btn" id="btn-promo-reset">Reset</button>
+    </div>
+    <div class="promo" id="promo"></div>
+    <div class="why" id="promo-why"></div>
 
-  <!-- ================= BUILDER ================= -->
-  <section class="view" id="view-bld" role="tabpanel">
+    <h2 class="sec">How the new version replaces the old</h2>
+    <p class="lede">Strategy is a trade between downtime, capacity cost and blast radius. Pick one and watch the traffic move.</p>
+    <div class="strat-row" id="strat-row"></div>
+    <div class="traffic">
+      <div class="bar" id="bar"><i class="old" style="width:100%"></i><i class="new" style="width:0"></i><i class="gap" style="width:0"></i></div>
+      <div class="bar-key">
+        <span><i class="dot" style="background:var(--rail)"></i>old version</span>
+        <span><i class="dot" style="background:var(--go)"></i>new version</span>
+        <span><i class="dot" style="background:var(--stop)"></i>serving nothing</span>
+      </div>
+      <div class="ledger" id="ledger"></div>
+      <p id="strat-note" style="font-size:14px;color:var(--muted);margin:16px 0 0"></p>
+    </div>
+  </section>
+<section class="view" id="view-bld" role="tabpanel"><div class="guide"><span class="s">Step 6 of 8</span><span><b>Do this: load the sensible default, move steps around, then check it.</b></span><span>Next: the full config files.</span></div>
     <h2 class="sec">Assemble your own pipeline</h2>
     <p class="lede">Search the catalogue, drag steps into the integration job or the delivery job, and order them. Then check it. You are not being graded against one correct answer: the report tells you what your ordering would actually cost you, which steps cannot run where you put them, and which belong on the other side of the handoff. Three steps in the catalogue are traps.</p>
     <div class="bld">
@@ -419,9 +527,7 @@
     <div class="findings" id="findings"></div>
     <div class="console" id="bld-console" style="margin-top:14px;height:300px;border:1px solid var(--rail-soft);border-radius:3px"><span class="l hdr">// build a pipeline, then press Run what I built</span></div>
   </section>
-
-  <!-- ================= YAML ================= -->
-  <section class="view" id="view-yaml" role="tabpanel">
+<section class="view" id="view-yaml" role="tabpanel"><div class="guide"><span class="s">Step 7 of 8</span><span><b>Do this: toggle options on the left and watch the files rewrite.</b></span><span>Next: test yourself.</span></div>
     <h2 class="sec">Two files, not one</h2>
     <p class="lede" id="yaml-lede"></p>
     <div class="build">
@@ -459,47 +565,22 @@
       </div>
     </div>
   </section>
-
-  <!-- ================= SHIP ================= -->
-  <section class="view" id="view-ship" role="tabpanel">
-    <h2 class="sec">One artifact, many environments</h2>
-    <p class="lede">The image built from a commit is built once. Promoting it changes configuration, never code. If staging and production run different binaries, staging proved nothing.</p>
-    <div class="ctrls" style="margin-bottom:14px">
-      <button class="btn" id="btn-promote">Promote one step</button>
-      <button class="btn" id="btn-rebuild">Rebuild per environment</button>
-      <button class="btn" id="btn-promo-reset">Reset</button>
-    </div>
-    <div class="promo" id="promo"></div>
-    <div class="why" id="promo-why"></div>
-
-    <h2 class="sec">How the new version replaces the old</h2>
-    <p class="lede">Strategy is a trade between downtime, capacity cost and blast radius. Pick one and watch the traffic move.</p>
-    <div class="strat-row" id="strat-row"></div>
-    <div class="traffic">
-      <div class="bar" id="bar"><i class="old" style="width:100%"></i><i class="new" style="width:0"></i><i class="gap" style="width:0"></i></div>
-      <div class="bar-key">
-        <span><i class="dot" style="background:var(--rail)"></i>old version</span>
-        <span><i class="dot" style="background:var(--go)"></i>new version</span>
-        <span><i class="dot" style="background:var(--stop)"></i>serving nothing</span>
-      </div>
-      <div class="ledger" id="ledger"></div>
-      <p id="strat-note" style="font-size:14px;color:var(--muted);margin:16px 0 0"></p>
-    </div>
-  </section>
-
-  <!-- ================= QUIZ ================= -->
-  <section class="view" id="view-quiz" role="tabpanel">
+<section class="view" id="view-quiz" role="tabpanel"><div class="guide"><span class="s">Step 8 of 8</span><span><b>Answer each question to see the reasoning.</b></span><span>You are done.</span></div>
     <h2 class="sec">Check yourself</h2>
-    <p class="lede">Ten questions on the things people get wrong in interviews and in incidents. One attempt each, then the reasoning.</p>
+    <p class="lede">Fourteen questions on the things people get wrong in interviews and in incidents. One attempt each, then the reasoning.</p>
     <div id="quiz"></div>
-    <div class="score" id="score">0 of 10 answered</div>
+    <div class="score" id="score">0 of 14 answered</div>
   </section>
 
+
+
+  <div class="pager"><button class="btn" id="pg-back">Back</button><button class="btn primary" id="pg-next">Next</button></div>
   <footer>Built as a teaching aid. Every command, rule and gate on this board maps to something you can run for real.</footer>
 </div>
-
 <script>
 "use strict";
+let TOOL = "gha";
+let JCD = "jenkins";
 
 const SHA = "9f2c1ab";
 const DIGEST = "sha256:7c4e1f0a...a91";
@@ -617,6 +698,12 @@ const CI_STAGES = [
       ["err","Process completed with exit code 1"],
       ["note","The code was fine and every unit test passed. The chart was wrong. This is exactly the class of failure unit tests cannot see."]] },
 
+  { id:"sd3", phase:1, name:"SD3 review (human gate 1)", runs:"a human being", gate:true,
+    what:"CI is green, so the pull request goes to a senior engineer (SD3). The pipeline pauses until they approve.",
+    why:"Machines prove the code works. A senior reviewer judges whether it should exist and is built well. The digest is only created after this, so unreviewed code never becomes a deployable artifact.",
+    gotcha:"A review is only a control if the reviewer sees what changed. Dismiss approvals on new commits, or a late push slips past.",
+    tools:"CODEOWNERS, required reviewers, environment protection", cost:30,
+    logs:[["warn","review requested from @sd3-reviewers"],["out","CI is green on "+SHA+", waiting for 1 approving review"]] },
   { id:"publish", phase:1, name:"publish the digest", runs:"ephemeral runner pod",
     what:"Authenticate to the cloud with a short lived token and push the image that passed everything.",
     why:"The registry is the handoff. Everything before it builds and proves the artifact; everything after it moves the artifact.",
@@ -678,8 +765,8 @@ const CD_STAGES = [
       ["ok","staging on "+DIGEST+", identical to dev"],
       ["note","Same digest in two environments. Diff the values files and you will see the only differences are replica count, limits and endpoints."]] },
 
-  { id:"approve", phase:2, name:"approval gate", runs:"a human being", gate:true,
-    what:"Delivery stops and waits for a named person to approve the production release.",
+  { id:"approve", phase:2, name:"stakeholder review (human gate 2)", runs:"a human being", gate:true,
+    what:"Delivery stops until the lead architect and the other stakeholders approve the release pull request into main. Merging and the production rollout follow only after that.",
     why:"This is the line between continuous delivery and continuous deployment. Automation brought the change to the door; a person decides whether now is the moment.",
     gotcha:"An approval is only a control if the approver can see what they are approving: the diff, the test results, the scan report, and what is already live. A reflex click is theatre and slower than no gate at all.",
     tools:"environment required reviewers, change windows", cost:30,
@@ -784,6 +871,24 @@ const CI_ALT = {
 };
 
 const CD_ALT = {
+  jenkins: {
+    intake: { name:"a digest arrives, or a promotion is requested", runs:"a Jenkins deploy agent",
+      what:"The payments-deploy job starts with one parameter, DIGEST. It deploys that and nothing else. No branch is checked out for building.",
+      tools:"Jenkins job with parameters, downstream build trigger, Credentials plugin",
+      logs:[["out","Started by upstream project payments-ci build #412"],["out","parameter DIGEST = sha256:7c4e...a91"],["cmd","cosign verify $ECR/payments@$DIGEST"],["ok","signature verified against the ci-signer key"],["out","no source build happens in this job"]] },
+    dev: { name:"deploy to dev", runs:"dev cluster, via the deploy agent",
+      what:"The deploy job runs helm upgrade for the dev namespace with the digest as the image.",
+      tools:"Jenkins, Helm, kubectl, Kubernetes plugin",
+      logs:[["cmd","helm upgrade --install payments ./chart -n dev --set image.digest=$DIGEST --wait"],["ok","Release payments has been upgraded. 3/3 replicas ready"],["out","deployed by payments-deploy build #88"]] },
+    approve: { name:"stakeholder review (human gate 2)", runs:"lead architect and stakeholders",
+      what:"The deploy job pauses on an input step. Only members of the stakeholders group can approve or abort it.",
+      tools:"input step with submitter, Role-based Authorization Strategy, Audit Trail",
+      logs:[["warn","input requested: Release payments to production? (submitter: stakeholders)"],["out","waiting for a stakeholder to approve in the Jenkins UI"]] },
+    canary: { name:"canary in production", runs:"production cluster, via the deploy agent",
+      what:"The job sets the Rollout image to the digest. Argo Rollouts shifts 10% of traffic, and the analysis template decides whether to continue.",
+      tools:"kubectl argo rollouts, AnalysisTemplate, Prometheus",
+      logs:[["cmd","kubectl argo rollouts set image payments api=$ECR/payments@$DIGEST"],["out","canary 10%: errors 0.02% (baseline 0.03%)"],["ok","analysis passed, 100% of traffic on the new digest"]] }
+  },
   argo: {
     intake: {
       name:"a digest arrives, or a promotion is requested",
@@ -823,7 +928,7 @@ const CD_ALT = {
         ["note","Diff that commit and you see the whole release: one line, one digest. That is what makes an Argo rollback a revert."]]
     },
     approve: {
-      name:"approval gate", runs:"a human being",
+      name:"stakeholder review (human gate 2)", runs:"a human being",
       what:"Production has auto-sync switched off, so the Application sits OutOfSync until a person syncs it.",
       why:"The gate is a property of the environment, not a step in a pipeline. Production simply does not converge on its own, and that is visible in the UI as a red OutOfSync badge rather than as a paused job.",
       gotcha:"Teams often put the gate on the pull request to the environment repository instead, which is better: you get a reviewable diff showing exactly which digest is going live, and the approval is recorded in git rather than in a tool.",
@@ -876,6 +981,7 @@ const STACK_NOTES = {
   "gha|gha":"One forge runs both halves. Simple to start with, and the thing to watch is that the delivery workflow holds cluster credentials.",
   "gha|argo":"The common modern pairing. Actions proves the commit and writes a digest to the environment repository, then a controller in the cluster pulls it. CI never holds a kubeconfig.",
   "jenkins|gha":"Unusual in practice, and worth seeing once: the engines are genuinely independent, so you can replace either side without touching the other.",
+  "jenkins|jenkins":"Jenkins runs both halves as two separate jobs. The integration job ends by publishing a digest and calling payments-deploy with it. Delivery then needs people (an input step) and its own credentials, which is why it is a separate job.",
   "jenkins|argo":"The common enterprise pairing. Jenkins keeps the build estate it already has, and delivery moves to pull based reconciliation without rewriting a single build job."
 };
 const CD_PHASES = [
@@ -883,18 +989,6 @@ const CD_PHASES = [
   {name:"Automatic environments", note:"no human in the loop"},
   {name:"Production", note:"a human, then real traffic"}
 ];
-
-/* =======================================================================
-   2. TABS
-   ======================================================================= */
-document.querySelectorAll(".tab").forEach(function(t){
-  t.addEventListener("click", function(){
-    document.querySelectorAll(".tab").forEach(function(x){ x.setAttribute("aria-selected","false"); });
-    t.setAttribute("aria-selected","true");
-    document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("on"); });
-    document.getElementById("view-"+t.dataset.view).classList.add("on");
-  });
-});
 
 /* =======================================================================
    3. BOARD FACTORY, used independently by CI and CD
@@ -1046,7 +1140,7 @@ function makeBoard(opts){
         write("note","The artifact is still fine and still signed. Rejecting is a scheduling decision, not a quality one: run the gate again whenever you are ready.");
         nodeAt(i).dataset.state = "stop"; $("k5").textContent = "rejected"; return "stop";
       }
-      write("ok", ENGINE.cd === "argo"
+      write("ok", (side === "cd" && ENGINE.cd === "argo")
         ? "synced by @samarth at 14:41 IST, Application now converging"
         : "approved by @samarth at 14:41 IST");
       nodeAt(i).dataset.state = "go";
@@ -1110,9 +1204,10 @@ const boardCI = makeBoard({
   host:"board-ci", prefix:"ci", stages:CI_STAGES, phases:CI_PHASES, verb:"integration", side:"ci",
   trigger:function(){
     return ENGINE.ci === "jenkins"
-      ? "webhook: push to feature/idempotency, sha "+SHA+" (multibranch job)"
-      : "event: push to feature/idempotency, sha "+SHA;
+      ? "webhook: pull request opened, feature/idempotency -> main, sha "+SHA+" (multibranch job)"
+      : "event: pull_request opened, feature/idempotency -> main, sha "+SHA;
   },
+  gateText:function(){ return ["SD3 review. A senior engineer must approve before the artifact gets a digest in the registry.", "Approve as SD3"]; },
   kpiLabel:"commit", kpiStart:SHA, outStart:"no artifact yet",
   done:"green, artifact published", doneLine:"integration green.",
   onStage:function(s, k){
@@ -1125,12 +1220,12 @@ const boardCD = makeBoard({
   trigger:function(){
     return ENGINE.cd === "argo"
       ? "env repo commit: payments-env/envs/dev/values.yaml, Application OutOfSync"
-      : "event: new digest published by ci.yml on main";
+      : (ENGINE.cd === "jenkins" ? "downstream build: payments-ci succeeded, DIGEST passed as a parameter" : "event: new digest published by ci.yml on main");
   },
   gateText:function(){
     return ENGINE.cd === "argo"
-      ? ["Automated sync is off for production, so the Application sits OutOfSync until a person syncs it. Nothing is converging in the meantime.", "Sync production"]
-      : ["Production needs a human. Nothing moves until someone takes responsibility for the timing.", "Approve release"];
+      ? ["Production has automated sync off, so the Application stays OutOfSync until stakeholders approve the release PR into main and someone syncs it.", "Sync production"]
+      : ["Stakeholder review. The lead architect and other stakeholders must approve the release into main. Nothing merges or deploys until they do.", "Approve as stakeholder"];
   },
   kpiLabel:"input digest", kpiStart:"7c4e1f0a", outStart:"deployed nowhere",
   done:"green, live in production", doneLine:"delivery green.",
@@ -1183,13 +1278,13 @@ const CI_EVENTS = {
   gha:[
     { label:"push to feature/*", runs:["commit","event","checkout","lint","test"],
       why:"Fast feedback while you work. There is no reason to build and publish an image for a branch nobody will deploy, so the artifact stages stay out of the way and the run finishes in about a minute." },
-    { label:"pull_request opened", runs:["checkout","lint","test","build","scan","integ"],
+    { label:"pull_request opened", runs:["checkout","lint","test","build","scan","integ","sd3","publish"],
       why:"The change is now a proposal, so it gets the full proving treatment including a real image and a throwaway environment. The image is built but never published: it exists to be tested. This is also the run that branch protection requires to pass." },
-    { label:"pull_request synchronize", runs:["checkout","lint","test","build","scan","integ"],
+    { label:"pull_request synchronize", runs:["checkout","lint","test","build","scan","integ","sd3","publish"],
       why:"Every new commit on an open PR re-runs the same checks, because the previous result described different code. If you have Dismiss stale approvals switched on, this also throws away the review." },
-    { label:"merge_group (merge queue)", runs:["checkout","lint","test","build","scan","integ"],
+    { label:"merge_group (merge queue)", runs:["checkout","lint","test","build","scan","integ","sd3","publish"],
       why:"The queue tests your PR combined with the others ahead of it, against the real target branch. This is the run that catches the two-green-PRs-one-broken-main problem, which no amount of testing your branch alone can find." },
-    { label:"push to main", runs:["checkout","lint","test","build","scan","integ","publish"],
+    { label:"push to main", runs:["checkout","lint","test","build","scan","integ","sd3","publish"],
       why:"The commit is now the truth of the project, so the artifact is published to the registry. Notice this is where CI ends. Publishing emits an event that delivery may choose to listen to, and that is the only connection between the two." },
     { label:"schedule: nightly", runs:["checkout","test","build","scan"],
       why:"Nothing in your code changed, so what is this for? Base images and dependencies change underneath you. A nightly run tells you that yesterday's green commit has a new critical CVE today." }
@@ -1197,11 +1292,11 @@ const CI_EVENTS = {
   jenkins:[
     { label:"webhook: push to feature/*", runs:["commit","event","checkout","lint","test"],
       why:"The forge posts to /github-webhook/ and the multibranch job for this branch builds. Same economics as anywhere else: no image for a branch nobody will deploy, so the run finishes in about a minute." },
-    { label:"pull request opened", runs:["checkout","lint","test","build","scan","integ"],
+    { label:"pull request opened", runs:["checkout","lint","test","build","scan","integ","sd3","publish"],
       why:"The GitHub Branch Source plugin discovers pull requests and creates a PR-412 job for each one. That job posts a commit status back to the forge, which is what branch protection then requires. Jenkins is doing the work, the forge is still holding the gate." },
-    { label:"pull request updated", runs:["checkout","lint","test","build","scan","integ"],
+    { label:"pull request updated", runs:["checkout","lint","test","build","scan","integ","sd3","publish"],
       why:"Every new commit on an open PR rebuilds, because the previous result described different code. Set disableConcurrentBuilds or a milestone step, or you will have three builds of the same branch racing each other to report a status." },
-    { label:"push to main", runs:["checkout","lint","test","build","scan","integ","publish"],
+    { label:"push to main", runs:["checkout","lint","test","build","scan","integ","sd3","publish"],
       why:"The branch is now the truth of the project, so the artifact is published. Guard the publish stage with when { branch 'main' } rather than relying on a separate job, so there is exactly one Jenkinsfile describing the whole thing." },
     { label:"pollSCM every 5 minutes", runs:["checkout","lint","test"],
       why:"The legacy default, and worth understanding so you can argue against it. Jenkins asks the repository whether anything changed, on a timer, forever. You learn about a push up to five minutes late, and the controller generates constant load whether or not anyone pushed. Keep it only when the forge genuinely cannot reach your controller." },
@@ -1265,95 +1360,62 @@ const trigCD = wireTriggers({
    5. BRANCH PROTECTION
    ======================================================================= */
 const RULES = [
-  { id:"pr",      on:true,  label:"Require a pull request before merging", note:"no direct pushes to main" },
-  { id:"checks",  on:true,  label:"Require status checks to pass", note:"ci / verify must be green" },
-  { id:"uptodate",on:false, label:"Require branches to be up to date", note:"rebase and re-run before merging" },
-  { id:"approve", on:true,  label:"Require 1 approving review", note:"someone other than the author" },
-  { id:"dismiss", on:false, label:"Dismiss stale approvals on new commits", note:"a new push invalidates the review" },
-  { id:"owners",  on:false, label:"Require review from Code Owners", note:"CODEOWNERS decides who must sign off" },
-  { id:"convo",   on:false, label:"Require conversation resolution", note:"no unresolved review threads" },
-  { id:"signed",  on:false, label:"Require signed commits", note:"verified authorship" },
-  { id:"linear",  on:false, label:"Require linear history", note:"squash or rebase, no merge commits" },
-  { id:"force",   on:true,  label:"Block force pushes and deletion", note:"history cannot be rewritten" },
-  { id:"admins",  on:false, label:"Apply to administrators", note:"nobody bypasses, including you" },
-  { id:"queue",   on:false, label:"Use a merge queue", note:"batch and test against the real target" }
+  { id:"pr",      on:true, label:"Require a pull request into main", note:"no direct pushes" },
+  { id:"checks",  on:true, label:"Require CI to pass", note:"lint, tests, scan and integration tests are green" },
+  { id:"sd3",     on:true, label:"Require SD3 review", note:"1 approval from the SD3 reviewers team" },
+  { id:"stake",   on:true, label:"Require stakeholder approval", note:"lead architect and stakeholders sign off the release" },
+  { id:"dismiss", on:true, label:"Dismiss approvals on new commits", note:"a push after review means review again" },
+  { id:"force",   on:true, label:"Block force pushes and deletion", note:"history cannot be rewritten" },
+  { id:"bypass",  on:true, label:"Allow a named admin group to bypass", note:"release-admins only, not every admin" },
+  { id:"audit",   on:true, label:"Log and alert on every bypass", note:"who, when, which rule, which commit" }
 ];
 const R = {};
 RULES.forEach(function(r){ R[r.id] = r.on; });
 
 const SCENARIOS = [
-  { id:"direct", label:"Push straight to main", cmd:"git push origin main",
+  { id:"direct", label:"A developer pushes straight to main", cmd:"git push origin main",
     eval:function(){
-      if(R.pr) return ["blocked","The ruleset requires a pull request, so the push is refused at the server before anything runs.",
-        "This single rule is what makes every other check meaningful. Without it, all your gates are optional and someone will skip them on a bad day."];
-      return ["risky","Accepted. main now contains code that no pipeline has ever seen.",
-        "Your CI may well run after the fact and go red, but the broken commit is already on the branch everyone else builds from."];
+      if(R.pr) return ["blocked","Refused at the server: a pull request is required, so nothing runs and nothing lands.","This single rule is what makes every other gate meaningful. Without it the gates are optional."];
+      return ["risky","Accepted. main now holds code that no pipeline, SD3 reviewer or stakeholder has seen.","CI may run afterwards and go red, but the commit is already on the branch everyone builds from."];
     }},
-  { id:"failing", label:"Merge a PR with failing CI", cmd:"gh pr merge 412 --squash",
+  { id:"failing", label:"Merge a PR with failing CI", cmd:"gh pr merge 412",
     eval:function(){
-      if(!R.pr) return ["risky","Nothing requires a PR, so this depends entirely on who is paying attention.",""];
-      if(R.checks) return ["blocked","Required check ci / verify is failing, so the merge button is disabled.",
-        "Note what is being protected: not production, but main. Delivery never enters the picture, because the artifact is never published."];
-      return ["risky","Merged. The checks ran and went red, and the forge did not care.",
-        "Running CI and requiring CI are different switches. A green tick nobody is required to have is decoration."];
+      if(!R.pr) return ["risky","Nothing requires a PR, so this depends on who is paying attention.",""];
+      if(R.checks) return ["blocked","The required CI check is red, so the merge is disabled.","This protects main. Delivery never starts, because no digest was created."];
+      return ["risky","Merged. CI ran and went red, and nobody was required to care.","Running CI and requiring CI are different switches."];
     }},
-  { id:"noreview", label:"Self merge your own green PR", cmd:"gh pr merge 413 --squash --admin=false",
+  { id:"nosd3", label:"CI is green, but no SD3 has reviewed", cmd:"gh pr merge 413",
     eval:function(){
-      if(R.owners) return ["blocked","Code Owners for the touched paths have not reviewed, so the merge is blocked.",
-        "CODEOWNERS is how you make sure the people who maintain a directory see changes to it, instead of relying on whoever is free."];
-      if(R.approve) return ["blocked","One approving review is required and the author's own does not count.",
-        "The review requirement is a people control, not a quality one. CI tells you the code works; a reviewer tells you it should exist."];
-      return ["allowed","Merged with no review. CI was green, which may be all you need on a small team.",
-        "This is a legitimate choice for a solo repository, and a liability the moment someone else depends on the branch."];
+      if(R.sd3) return ["blocked","Waiting for an approving review from the SD3 team. CI cannot stand in for it.","Machines prove it works. Someone senior still has to say it should exist."];
+      return ["risky","Merged on a green build alone.","Fine for a solo project. For a shared system, design flaws and risky patterns now only get caught in production."];
     }},
-  { id:"behind", label:"Merge a green PR that is 40 commits behind main", cmd:"gh pr merge 414 --squash",
+  { id:"nostake", label:"SD3 approved, stakeholders have not", cmd:"gh pr merge 414",
     eval:function(){
-      if(R.queue) return ["blocked","The PR enters the merge queue instead of merging. The queue rebases it onto current main, runs the checks on that combination, and merges only if it passes.",
-        "This is the real fix. Your branch being green proves your branch works, not that main still works with your branch in it."];
-      if(R.uptodate) return ["blocked","The branch is not up to date with main, so you must rebase and let the checks run again.",
-        "Correct, and it does not scale: on a busy repository every merge invalidates every open PR and people spend the day rebasing. That is the problem a merge queue solves."];
-      return ["risky","Merged. Your checks passed against a version of main that is 40 commits old.",
-        "This is how two independently green pull requests break main together: a function one PR removed and another started calling. Nothing tested the combination."];
+      if(R.stake) return ["blocked","Waiting for the lead architect and stakeholders. Nothing merges into main or deploys.","Second gate, different question: should this release ship now?"];
+      return ["risky","Merged and released on SD3 approval alone.","That is continuous deployment. It needs strong tests, a canary and fast rollback to be a sound choice."];
     }},
-  { id:"newcommit", label:"Approved PR, then the author pushes one more commit", cmd:"git push origin feature/idempotency",
+  { id:"stale", label:"A new commit is pushed after approval", cmd:"git push origin feature/idempotency",
     eval:function(){
-      if(R.dismiss) return ["blocked","The approval is dismissed and the checks re-run. Merging needs a fresh review of the new code.",
-        "Without this, a reviewer approves 3 lines and the author adds 300. The approval records who looked at what, so it has to expire when the what changes."];
-      if(R.checks) return ["risky","Checks re-run on the new commit, but the old approval still stands.",
-        "Machine verification refreshes itself, human verification does not. Turn on dismissal if a review is meant to mean anything specific."];
-      return ["risky","Nothing re-ran and nothing was dismissed.",""];
+      if(R.dismiss && (R.sd3||R.stake)) return ["blocked","The earlier approvals are dismissed. The new diff needs fresh review and a fresh CI run.","Otherwise the safest trick is to get approval for a small change and then push a large one."];
+      return ["risky","Approvals stand, and the merged code is not what anyone reviewed.","Approval is for a specific diff."];
     }},
-  { id:"unresolved", label:"Merge with an unresolved review thread", cmd:"gh pr merge 415 --squash",
+  { id:"force", label:"Force-push main to remove a bad commit", cmd:"git push --force origin main",
     eval:function(){
-      if(R.convo) return ["blocked","An unresolved conversation blocks the merge until it is marked resolved.",
-        "A cheap rule with an outsized effect: it stops the pattern where a reviewer raises a real concern and the thread is simply outrun by the merge."];
-      return ["allowed","Merged with the question still open.",
-        "Fine for a nit, bad for a design concern. The rule exists because nobody can tell which it was from the merge log."];
+      if(R.force && !R.bypass) return ["blocked","History cannot be rewritten by anyone. Fix forward with a revert through the normal path.",""];
+      if(R.force && R.bypass) return [R.audit?"allowed":"risky", R.audit?"Only the bypass group could do this, and the audit log recorded it.":"Only the bypass group could do this, and nothing recorded it.","Rewriting main breaks every clone and every digest that points at it. Prefer a revert."];
+      return ["risky","Accepted. History is rewritten and every other clone is now wrong.","Force pushes to a shared branch are almost never the right fix."];
     }},
-  { id:"forcepush", label:"Force push main to drop a bad commit", cmd:"git push --force origin main",
+  { id:"hotfix", label:"A release-admin ships an outage hotfix", cmd:"git push origin main   (as release-admin)",
     eval:function(){
-      if(R.force && R.admins) return ["blocked","Force pushes are blocked and the ruleset applies to administrators, so even you cannot rewrite main.",
-        "Correct. Fix forward with a revert: it keeps the history other people have already pulled, and it is reviewable."];
-      if(R.force) return ["risky","Blocked for everyone except administrators, and you are one.",
-        "This is the gap most teams leave open. The rule holds right up to the moment someone with permissions is in a hurry, which is exactly when you need it."];
-      return ["risky","main has been rewritten. Everyone who pulled the old history now has a divergent local branch.",
-        "Shared history is not yours to rewrite. Revert instead."];
+      if(!R.pr) return ["risky","Accepted, as it would be for anyone.","No protection exists to bypass, so there is also nothing to log."];
+      if(!R.bypass) return ["blocked","No bypass is configured, so the fix goes through the PR, CI and both reviews.","Safer, slower. During an outage that can cost minutes."];
+      if(R.audit) return ["allowed","Allowed, and recorded: who, when, which rule was skipped, which commit.","Someone reviews the entry next morning. That review is what keeps the bypass trustworthy."];
+      return ["risky","Allowed, and nothing was recorded.","You will learn about it from the incident, not from a log."];
     }},
-  { id:"unsigned", label:"Merge a commit with unverified authorship", cmd:"git commit -m 'fix' (no signing key)",
+  { id:"nonadmin", label:"A non-admin tries the same shortcut", cmd:"git push origin main   (as a developer)",
     eval:function(){
-      if(R.signed) return ["blocked","The commit is not signed, so it cannot land on a branch that requires verified commits.",
-        "This matters most when your pipeline trusts git as its source of truth. If a deploy is triggered by a commit, then commit authorship is a deployment credential."];
-      return ["allowed","Merged. The author field is self-reported text, as it always is in git.",
-        "Anyone can commit as anyone. Signing is how you make authorship mean something."];
-    }},
-  { id:"twoprs", label:"Two green PRs merge within the same minute", cmd:"gh pr merge 416 & gh pr merge 417",
-    eval:function(){
-      if(R.queue) return ["blocked","Both enter the queue and are tested as a batch against current main. If the combination fails, the queue ejects the offender and keeps the other.",
-        "The queue is the only mechanism that tests what is actually about to exist, rather than what each author had locally."];
-      if(R.uptodate) return ["risky","Whichever merges first wins. The second is now behind and must rebase and re-run, so it is caught, slowly.",
-        "Protection by sequencing: correct results, and a bottleneck that gets worse with every extra contributor."];
-      return ["risky","Both merged. Each was tested alone, neither was tested together.",
-        "This is the classic broken main. The fix is a merge queue, not more tests on each branch."];
+      if(R.pr) return ["blocked","Only the named group can bypass. Everyone else, admins outside that group included, uses the PR path.","Bypass is a small, named exception, not a seniority perk."];
+      return ["risky","Accepted: nothing requires a PR.",""];
     }}
 ];
 
@@ -1413,6 +1475,7 @@ const CATALOG = [
   {id:"sbom",     zone:"ci", label:"Generate an SBOM", cmd:"syft app:${{ github.sha }} -o spdx-json", cost:15, needs:["dbuild"], tags:"sbom syft supply chain inventory"},
   {id:"sign",     zone:"ci", label:"Sign the image digest", cmd:"cosign sign --yes app@${DIGEST}", cost:10, needs:["dbuild"], tags:"cosign sign signature provenance attest"},
   {id:"itest",    zone:"ci", label:"Integration tests on a kind cluster", cmd:"kind create cluster && go test ./e2e", cost:160, needs:["dbuild"], tags:"integration e2e kind cluster end to end"},
+  {id:"sd3rev",   zone:"ci", label:"Wait for SD3 review", cmd:"environment: sd3-review  (required reviewers: SD3 team)", cost:30, needs:["unit"], tags:"sd3 review human approval gate senior"},
   {id:"push",     zone:"ci", label:"Push the image to the registry", cmd:"docker push $ECR/app:${{ github.sha }}", cost:55, needs:["dbuild","oidc"], tags:"push registry ecr publish artifact"},
 
   {id:"resolve",  zone:"cd", label:"Resolve and verify the digest", cmd:"cosign verify app@${DIGEST}", cost:8, needs:[], tags:"verify digest intake artifact resolve"},
@@ -1420,7 +1483,7 @@ const CATALOG = [
   {id:"syncdev",  zone:"cd", label:"Sync dev", cmd:"argocd app sync payments-dev --prune", cost:45, needs:["setdev"], tags:"argocd sync deploy dev flux"},
   {id:"smoke",    zone:"cd", label:"Smoke test the deployment", cmd:"curl -sf /healthz && k6 run smoke.js", cost:60, needs:["syncdev"], tags:"smoke health k6 curl probe"},
   {id:"setstg",   zone:"cd", label:"Promote the digest to staging", cmd:"yq -i '.image.digest = env(DIGEST)' envs/staging/values.yaml", cost:5, needs:["smoke"], tags:"promote staging promotion"},
-  {id:"approval", zone:"cd", label:"Wait for approval", cmd:"environment: production  (required reviewers)", cost:30, needs:[], tags:"approval gate human review environment"},
+  {id:"approval", zone:"cd", label:"Wait for stakeholder approval", cmd:"environment: production  (required reviewers)", cost:30, needs:[], tags:"approval gate human review environment"},
   {id:"canary",   zone:"cd", label:"Canary 10% and analyse", cmd:"kubectl argo rollouts promote app --step 10%", cost:180, needs:["approval"], tags:"canary rollout traffic analysis flagger"},
   {id:"full",     zone:"cd", label:"Promote to 100%", cmd:"kubectl argo rollouts promote app --full", cost:40, needs:["canary"], tags:"rollout full promote complete"},
   {id:"slo",      zone:"cd", label:"Watch the SLO burn rate", cmd:"promtool check  /  alertmanager silence --expire", cost:30, needs:[], tags:"slo observe monitor prometheus burn"},
@@ -1781,7 +1844,7 @@ document.getElementById("btn-clear").addEventListener("click", function(){
   paintAll();
 });
 document.getElementById("btn-preset").addEventListener("click", function(){
-  placed.ci = ["checkout","secrets","fmt","cache","deps","lint","unit","cov","dbuild","iscan","sign","itest","oidc","push"];
+  placed.ci = ["checkout","secrets","fmt","cache","deps","lint","unit","cov","dbuild","iscan","sign","itest","sd3rev","oidc","push"];
   placed.cd = ["resolve","setdev","syncdev","smoke","setstg","approval","canary","full","slo"];
   document.getElementById("findings").innerHTML = "";
   paintAll();
@@ -1866,7 +1929,7 @@ function ciYaml(){
       y += "      - uses: aws-actions/configure-aws-credentials@v4\n        with:\n          role-to-assume: arn:aws:iam::1234:role/gha-push\n          aws-region: ap-south-1\n      - uses: aws-actions/amazon-ecr-login@v2\n        id: ecr\n";
     y += "      # the tag is the commit. never latest.\n";
     y += "      - uses: docker/build-push-action@v6\n        id: push\n        with:\n";
-    y += "          push: ${{ github.event_name != 'pull_request' }}\n";
+    y += "          push: true   # to the quarantine repo only; release happens after SD3 approval\n";
     y += "          tags: ${{ steps.ecr.outputs.registry }}/payments:${{ github.sha }}\n";
     y += "          cache-from: type=gha\n          cache-to: type=gha,mode=max\n";
     if(G("o-scan").checked)
@@ -1883,7 +1946,7 @@ function cdYaml(){
   let y = "name: cd\n\n";
   y += "# delivery never listens to pushes. its input is an artifact.\n";
   y += "on:\n";
-  y += "  workflow_run:\n    workflows: [ci]\n    types: [completed]\n    branches: [main]\n";
+  y += "  workflow_run:\n    workflows: [ci]\n    types: [completed]   # fires when ci, including the SD3-approved publish, succeeds\n";
   y += "  workflow_dispatch:\n    inputs:\n      digest:\n        description: promote a specific digest\n        required: true\n\n";
   y += "concurrency:\n  group: cd-payments\n  cancel-in-progress: false   # never cancel a half finished rollout\n\n";
   y += "permissions:\n  contents: write\n  id-token: write\n\n";
@@ -1954,7 +2017,7 @@ function jenkinsfile(){
     if(G("o-sign").checked)
       y += "    stage('Sign') {\n      steps {\n        sh 'syft $ECR/payments:$SHA -o spdx-json > sbom.json'\n        sh 'cosign sign --yes $ECR/payments@$(crane digest $ECR/payments:$SHA)'\n      }\n    }\n";
     y += "    stage('Publish') {\n";
-    y += "      when { branch 'main' }   // feature branches build, only main publishes\n";
+    y += "      input { message 'SD3 review: publish this build?'; submitter 'sd3-reviewers' }   // human gate 1\n";
     y += "      steps { sh 'docker push $ECR/payments:$SHA' }\n    }\n";
   }
   y += "  }\n\n";
@@ -2012,13 +2075,36 @@ function argoManifests(){
   return y;
 }
 
+
+function jenkinsDeploy(){
+  return [
+   "// Jenkinsfile.deploy: a separate job. Its input is a digest, not a branch.",
+   "pipeline {",
+   "  agent { kubernetes { yamlFile 'cd/deployer-pod.yaml' } }",
+   "  parameters { string(name: 'DIGEST', description: 'sha256 digest to deploy') }",
+   "  options { disableConcurrentBuilds(); timeout(time: 3, unit: 'DAYS') }",
+   "  environment { ECR = '123456789012.dkr.ecr.eu-west-1.amazonaws.com' }",
+   "  stages {",
+   "    stage('Verify digest') { steps { sh 'cosign verify $ECR/payments@$DIGEST' } }",
+   "    stage('Dev') { steps { sh 'helm upgrade --install payments ./chart -n dev --set image.digest=$DIGEST --wait' } }",
+   "    stage('Smoke') { steps { sh 'k6 run smoke.js' } }",
+   "    stage('Staging') { steps { sh 'helm upgrade --install payments ./chart -n staging --set image.digest=$DIGEST --wait' } }",
+   "    stage('Stakeholder review') {",
+   "      options { timeout(time: 2, unit: 'DAYS') }",
+   "      steps { input message: 'Release payments to production?', submitter: 'stakeholders' }   // human gate 2",
+   "    }",
+   "    stage('Canary') { steps { sh 'kubectl argo rollouts set image payments api=$ECR/payments@$DIGEST' } }",
+   "  }",
+   "}"
+  ].join("\n") + "\n";
+}
 function fileName(which){
   if(which === "ci") return ENGINE.ci === "jenkins" ? "Jenkinsfile" : ".github/workflows/ci.yml";
-  return ENGINE.cd === "argo" ? "argocd/payments.yaml" : ".github/workflows/cd.yml";
+  return ENGINE.cd === "argo" ? "argocd/payments.yaml" : (ENGINE.cd === "jenkins" ? "Jenkinsfile.deploy" : ".github/workflows/cd.yml");
 }
 function fileBody(which){
   if(which === "ci") return ENGINE.ci === "jenkins" ? jenkinsfile() : ciYaml();
-  return ENGINE.cd === "argo" ? argoManifests() : cdYaml();
+  return ENGINE.cd === "argo" ? argoManifests() : (ENGINE.cd === "jenkins" ? jenkinsDeploy() : cdYaml());
 }
 
 let whichFile = "ci";
@@ -2174,7 +2260,19 @@ const QUIZ = [
   { q:"A canary at 10% shows a 4% error rate against a 0.03% baseline. What should delivery do?",
     opts:["Hold at 10% and page someone","Continue to 50% for a larger sample","Abort and shift traffic back to the previous digest automatically","Log a warning and complete the rollout"],
     a:2,
-    why:"Automated analysis exists so the decision does not wait for a human at 02:00. Abort, roll back, keep the failed revision for debugging. Holding at 10% leaves users failing while someone finds the dashboard." }
+    why:"Automated analysis exists so the decision does not wait for a human at 02:00. Abort, roll back, keep the failed revision for debugging. Holding at 10% leaves users failing while someone finds the dashboard." },
+  { q:"Why have two human reviews, SD3 after CI and stakeholders before main, instead of one?",
+    opts:["More reviewers always means better code","They answer different questions: SD3 judges how well it is built, stakeholders judge whether it should ship now","Only one of them can be automated","The second review replaces CI"],
+    a:1, why:"Build quality and release timing are different decisions made by different people. Merge them and you either overload senior engineers with timing calls or let stakeholders approve designs they cannot judge." },
+  { q:"An admin bypasses branch protection to ship a hotfix. What should be true?",
+    opts:["Nothing, admins are trusted","The bypass is limited to a named group and every use is logged and reviewed","Bypass should be impossible for everyone","Bypass should skip the log to save time"],
+    a:1, why:"Bypass exists because outages are real. A small named group plus an audit trail keeps the option while making abuse visible. Impossible bypass pushes people to worse workarounds." },
+  { q:"Unit tests, lint, a secret scan and a dependency scan all only need the checked-out code. How should the pipeline run them?",
+    opts:["One after another, cheapest first, so failures are cheap","In parallel, so total time is the slowest one, not the sum","Only the unit tests, the rest belong in review","In parallel, but only after the image is built"],
+    a:1, why:"They do not read each other's output, so queueing them only adds waiting. Running them side by side makes the wall-clock time the slowest check. Image-based checks like Trivy are different: they need the built image first." },
+  { q:"When does a dependency cache hurt more than it helps?",
+    opts:["When it is keyed on the lockfile hash","When it is never invalidated, so stale or poisoned packages survive","When the install step is slow","When several runs share it"],
+    a:1, why:"A cache keyed on the lockfile invalidates itself when dependencies change. A cache keyed on something constant keeps serving old packages, so tests pass against code you no longer ship." }
 ];
 let answered = 0;
 const quizEl = document.getElementById("quiz");
@@ -2212,8 +2310,8 @@ QUIZ.forEach(function(item, qi){
    the whole page. The stages never move: only the machinery under them.
    ======================================================================= */
 function onEngineChange(){
-  ENGINE.ci = document.getElementById("eng-ci").value;
-  ENGINE.cd = document.getElementById("eng-cd").value;
+  ENGINE.ci = TOOL === "gha" ? "gha" : "jenkins";
+  ENGINE.cd = TOOL === "gha" ? "gha" : JCD;
 
   document.getElementById("stack-note").innerHTML =
     "<b>"+ENGINE_NAME[ENGINE.ci]+" for integration, "+ENGINE_NAME[ENGINE.cd]+" for delivery.</b> "+
@@ -2232,9 +2330,381 @@ function onEngineChange(){
   paintAll();
   document.getElementById("findings").innerHTML = "";
 }
-document.getElementById("eng-ci").addEventListener("change", onEngineChange);
-document.getElementById("eng-cd").addEventListener("change", onEngineChange);
 onEngineChange();
+
+CD_EVENTS.jenkins = CD_EVENTS.gha.map(function(e){ return Object.assign({}, e, { label:e.label.replace("ci.yml","payments-ci"), why:e.why.replace(/ci\.yml/g,"payments-ci").replace(/workflow_run event/g,"downstream build trigger") }); });
+if(typeof STEP_CMD_ALT !== "undefined" && !STEP_CMD_ALT.jenkins) STEP_CMD_ALT.jenkins = {};
+const VIEWS=[["prot","Tool and protection"],["flow","Design the pipeline"],["ci","CI in detail"],["cd","CD in detail"],["ship","Rollout"],["bld","Build your own"],["yaml","Config files"],["quiz","Check yourself"]];
+let vi=0;
+const railEl=document.getElementById("rail");
+VIEWS.forEach(function(v,i){
+  const b=document.createElement("button"); b.setAttribute("role","tab");
+  b.innerHTML='<span class="n">Step '+(i+1)+'</span>'+v[1]; b.addEventListener("click",function(){ goView(i,true); });
+  railEl.appendChild(b);
+});
+function goView(i,scroll){
+  vi=i;
+  VIEWS.forEach(function(v,j){
+    document.getElementById("view-"+v[0]).classList.toggle("on",j===i);
+    const b=railEl.children[j]; b.setAttribute("aria-selected",j===i); b.classList.toggle("done",j<i);
+  });
+  document.getElementById("pg-back").style.visibility=i?"visible":"hidden";
+  const nx=document.getElementById("pg-next");
+  nx.style.visibility=i<VIEWS.length-1?"visible":"hidden";
+  if(i<VIEWS.length-1) nx.textContent="Next: "+VIEWS[i+1][1];
+  document.getElementById("pg-back").textContent=i?"Back: "+VIEWS[i-1][1]:"Back";
+  railEl.children[i].scrollIntoView({block:"nearest",inline:"center"});
+  if(scroll) window.scrollTo(0,0);
+}
+document.getElementById("pg-back").addEventListener("click",function(){ goView(vi-1,true); });
+document.getElementById("pg-next").addEventListener("click",function(){ goView(vi+1,true); });
+const LOOK={gha:{logo:"A",brand:"Actions",crumbs:"blue / payments  \u203A  Actions  \u203A  ci and cd workflows"},
+            jenkins:{logo:"J",brand:"Jenkins",crumbs:"Dashboard  \u203A  payments  \u203A  main"}};
+function setTool(t){
+  TOOL=t; document.body.dataset.theme=t;
+  document.getElementById("t-gha").setAttribute("aria-pressed",t==="gha");
+  document.getElementById("t-jenkins").setAttribute("aria-pressed",t==="jenkins");
+  document.getElementById("logo").textContent=LOOK[t].logo;
+  document.getElementById("brand").textContent=LOOK[t].brand;
+  document.getElementById("crumbs").textContent=LOOK[t].crumbs;
+  onEngineChange(); if(typeof flPaint==="function") flPaint(); if(typeof renderTool==="function") renderTool();
+}
+document.getElementById("t-gha").addEventListener("click",function(){ setTool("gha"); });
+document.getElementById("t-jenkins").addEventListener("click",function(){ setTool("jenkins"); });
+/* ===== FLOW: pipeline design with parallel groups, caches and toggles ===== */
+const FL_LANES=[["Feature branch","work happens here, main is never edited directly"],["Continuous integration","runs on the pull request, ends with a reviewed, signed artifact"],["Continuous delivery","starts from the digest, builds nothing"],["Governance","who may bypass, and who finds out"]];
+const FG=[
+ {id:"g0",lane:0,title:"Develop",slug:"develop"},
+ {id:"g1",lane:1,title:"Prepare",slug:"prepare",why:"Order matters here: restore the cache, then install, because everything after imports dependencies."},
+ {id:"g2",lane:1,title:"Fast checks",slug:"checks",can:1,par:1,why:"These only need the checked-out code and installed dependencies. None reads another one's output, so there is no reason to queue them. The slowest one sets the time."},
+ {id:"g3",lane:1,title:"Build",slug:"build",why:"One build, because every later step needs its output."},
+ {id:"g4",lane:1,title:"Check the image",slug:"image-checks",can:1,par:1,why:"Both read the same built image and write nothing the other needs."},
+ {id:"g5",lane:1,title:"Prove it together",slug:"prove",can:1,par:1,why:"Each starts from the image and uses its own throwaway environment, so they cannot disturb each other."},
+ {id:"g6",lane:1,title:"Review",slug:"review"},
+ {id:"g7",lane:1,title:"Publish",slug:"publish",why:"Strictly ordered: credentials, then push, then sign the digest the push produced."},
+ {id:"g8",lane:2,title:"Pre-production",slug:"preprod",why:"Verify what you were handed, then deploy it."},
+ {id:"g9",lane:2,title:"Verify",slug:"verify",can:1,par:1,why:"Both talk to the same deployed pre-production and change nothing in it."},
+ {id:"g10",lane:2,title:"Approve and merge",slug:"approve"},
+ {id:"g11",lane:2,title:"Release",slug:"release",why:"Each step reads the result of the one before: canary, then promote, then watch."},
+ {id:"g12",lane:3,title:"Rules",slug:"rules"}
+];
+const FGM={}; FG.forEach(function(g){ FGM[g.id]=g; });
+const FL=[
+ {id:"commit",g:"g0",t:"fixed",short:"Feature branch",name:"Commit on a feature branch",cost:0,wait:0,what:"All work happens on a short-lived branch, so every change is a proposal before it is history.",keep:"Every change starts as a commit with a SHA, isolated from main until it earns its way in.",
+  g_:"git switch -c feature/idempotency && git push -u origin HEAD",j_:"Multibranch pipeline: GitHub Branch Source discovers feature/* branches and PRs"},
+ {id:"peer",g:"g0",t:"human",short:"Peer review",name:"Peer review while developing",cost:0,wait:2,what:"Teammates look at the change before senior people are asked.",keep:"Cheap, early feedback. Obvious problems are fixed before CI minutes and senior attention are spent.",skip:"Senior reviewers see rougher changes and spend their time on basics.",
+  g_:"Open a draft PR and request a team review. No automation needed.",j_:"Same: reviews live on the GitHub pull request. Jenkins only reports status."},
+ {id:"checkout",g:"g1",t:"fixed",short:"Checkout",name:"Check out the code at the PR's commit",cost:8,wait:0,what:"The runner gets the exact commit under test, not a branch name that may move.",keep:"Everything after this is about one specific SHA.",
+  g_:"- uses: actions/checkout@v4",j_:"checkout scm"},
+ {id:"cache",g:"g1",t:"auto",short:"Caches",name:"Restore dependency and build caches",cost:12,wait:0,what:"Restore downloaded modules and Docker layers from earlier runs, keyed on the lockfile.",keep:"Install drops from about 25s to 4s and the image build from about 110s to 45s. Cache hits cost nothing.",skip:"Every run re-downloads and rebuilds the world. Slower feedback, and more load on registries.",
+  g_:"- uses: actions/cache@v4\n  with:\n    path: ~/go/pkg/mod\n    key: deps-${{ hashFiles('go.sum') }}",
+  j_:"cache(maxCacheSize: 250, caches: [\n  arbitraryFileCache(path: '.gocache', cacheValidityDecidingFile: 'go.sum')\n]) { sh 'go mod download' }   // Job Cacher plugin"},
+ {id:"deps",g:"g1",t:"auto",short:"Install deps",name:"Install dependencies",cost:25,cc:4,wait:0,needs:["checkout"],cmd:"go mod download",what:"Download the modules the code imports, verified against the lockfile.",keep:"Everything that compiles or tests code needs this. A lockfile makes it reproducible.",skip:"Lint, SCA and unit tests have nothing to work with."},
+ {id:"fmt",g:"g2",t:"auto",short:"Format",name:"Check formatting",cost:5,wait:0,needs:["checkout"],cmd:"test -z \"$(gofmt -l .)\"",what:"Fails if any file is not formatted the standard way.",keep:"Ends formatting debates and noisy diffs in about five seconds.",skip:"Review comments about whitespace, and diffs full of reformatting."},
+ {id:"secrets",g:"g2",t:"auto",short:"Secret scan",name:"Scan the diff for secrets",cost:10,wait:0,needs:["checkout"],cmd:"gitleaks detect --redact --log-opts=origin/main..HEAD",what:"Looks for API keys, tokens and private keys in the commits of this pull request.",keep:"A secret in git history is compromised forever. Catching it before merge is the only cheap moment.",skip:"A leaked key is found by an attacker first, or by an audit months later."},
+ {id:"lint",g:"g2",t:"auto",short:"Lint",name:"Lint",cost:35,wait:0,needs:["deps"],cmd:"golangci-lint run ./...",what:"Suspicious-code checks that never run the program.",keep:"Fails in seconds and costs almost nothing. Reviewers stop spending attention on what a tool finds free.",skip:"Unchecked errors and common bug patterns reach reviewers, or production."},
+ {id:"sast",g:"g2",t:"auto",short:"SAST",name:"Static security analysis (SAST)",cost:45,wait:0,needs:["checkout"],cmd:"semgrep --config p/golang --error",what:"Pattern-matches your own code for injection, unsafe crypto and similar flaws.",keep:"Finds vulnerabilities in code you wrote, which no dependency scanner can.",skip:"Security review depends entirely on humans noticing."},
+ {id:"sca",g:"g2",t:"auto",short:"SCA",name:"Dependency vulnerability scan (SCA)",cost:30,wait:0,needs:["deps"],cmd:"govulncheck ./...",what:"Checks the libraries you import against known-vulnerability databases.",keep:"Most of your code is other people's code. This watches it.",skip:"A vulnerable dependency ships silently, until someone else announces it."},
+ {id:"unit",g:"g2",t:"auto",short:"Unit tests",name:"Unit tests",cost:95,wait:0,needs:["deps"],cmd:"go test ./... -race -coverprofile=cover.out",what:"The test suite runs the code's logic in isolation, with the race detector on.",keep:"Proves the logic does what the author thinks, on every change, in minutes.",skip:"Correctness rests on the author and reviewers reading code. Regressions return."},
+ {id:"cov",g:"g2",t:"auto",short:"Coverage gate",name:"Coverage gate",cost:4,wait:0,needs:["unit"],cmd:"scripts/check-coverage.sh 80",what:"Fails if coverage falls below the floor.",keep:"A smoke alarm for untested new code. Gate on a floor, not on chasing a number.",skip:"New code can arrive with no tests at all."},
+ {id:"dbuild",g:"g3",t:"auto",short:"Build image",name:"Build the container image",cost:110,cc:45,wait:0,needs:["checkout"],cmd:"docker buildx build -t $IMG --load .",what:"Build the image once. Every later step uses these exact bytes.",keep:"Build once and promote the same artifact, so what was tested is what ships.",skip:"There is no artifact. Nothing downstream can run."},
+ {id:"iscan",g:"g4",t:"auto",short:"Trivy scan",name:"Trivy: scan the image for CVEs",cost:40,wait:0,needs:["dbuild"],cmd:"trivy image --severity HIGH,CRITICAL --exit-code 1 $IMG",what:"Scans every layer, including the base image and OS packages that no code review ever sees.",keep:"Finds the CVE in the base image you did not write and did not read.",skip:"Known-exploitable libraries in the image ship without anyone being told."},
+ {id:"sbom",g:"g4",t:"auto",short:"SBOM",name:"Generate a software bill of materials",cost:15,wait:0,needs:["dbuild"],cmd:"syft $IMG -o spdx-json=sbom.json",what:"A machine-readable inventory of everything inside the image.",keep:"When the next big CVE lands, you answer 'are we affected?' in minutes, not days.",skip:"You find out what is inside by grepping, during the incident."},
+ {id:"itest",g:"g5",t:"auto",short:"Integration tests",name:"Integration tests on a throwaway cluster",cost:160,wait:0,needs:["dbuild"],cmd:"kind create cluster && helm install payments ./chart --set image.ref=$IMG --wait && go test ./e2e",what:"Start the real image with its real dependencies in a temporary cluster, test end to end, then destroy it.",keep:"Catches wiring problems that every unit test passes straight through: config, ports, schemas.",skip:"The first time the pieces run together is in a shared or production environment."},
+ {id:"contract",g:"g5",t:"auto",short:"Contract tests",name:"API contract tests",cost:50,wait:0,needs:["dbuild"],cmd:"pact-broker can-i-deploy --pacticipant payments --version $SHA",what:"Checks your API still satisfies what other teams' services expect from it.",keep:"Finds a breaking change before the other team's pager does.",skip:"Cross-team breakage appears in someone else's service, with no change on their side."},
+ {id:"sd3",g:"g6",t:"human",short:"SD3 review",name:"SD3 review (human gate 1)",cost:0,wait:4,what:"CI is green, so a senior engineer (SD3) reviews. The pipeline pauses until they approve.",keep:"Machines prove the code works. A senior reviewer judges whether it should exist and is built well.",skip:"Merged code has only been judged by machines and the author's peers.",
+  g_:"environment: sd3-review   # required reviewers: the SD3 team",j_:"input message: 'SD3 review: approve this build?', submitter: 'sd3-reviewers'",env:"sd3-review",who:"sd3-reviewers",ask:"SD3 review: approve this build?"},
+ {id:"oidc",g:"g7",t:"auto",short:"OIDC login",name:"Get short-lived cloud credentials (OIDC)",cost:6,wait:0,what:"Exchange the job's identity for a token that expires in minutes. No cloud key is stored anywhere.",keep:"A stolen workflow secret is useless an hour later. There is nothing long-lived to steal.",skip:"You store a long-lived cloud key as a secret. It is almost never rotated.",
+  g_:"- uses: aws-actions/configure-aws-credentials@v4\n  with:\n    role-to-assume: arn:aws:iam::123456789012:role/ci-publisher",j_:"sh 'aws sts get-caller-identity'   // the agent pod has an IAM role (IRSA), no stored keys"},
+ {id:"push",g:"g7",t:"auto",short:"Push + digest",name:"Push the image: tag = commit SHA, name = digest",cost:55,wait:0,needs:["dbuild","oidc"],cmd:"docker tag $IMG $ECR/payments:$SHA && docker push $ECR/payments:$SHA",cmdG:"docker buildx imagetools create -t $ECR/payments:$SHA $IMG",what:"The registry returns the digest, the permanent name of these exact bytes. The tag is the commit SHA.",keep:"Everything after this deploys the digest, so what was reviewed is provably what runs.",skip:"No artifact exists to deploy. Environments would have to rebuild."},
+ {id:"sign",g:"g7",t:"auto",short:"Sign",name:"Sign the digest (cosign)",cost:10,wait:0,needs:["push"],cmd:"cosign sign --yes $ECR/payments@$DIGEST",what:"A signature that says this digest was produced by this pipeline.",keep:"The cluster can refuse anything unsigned, so nobody can run a hand-built image.",skip:"Anyone with registry access can push an image that looks like yours."},
+ {id:"cdstart",g:"g8",t:"fixed",short:"CD starts",name:"CD triggers from the successful CI run",cost:0,wait:0,what:"Delivery takes the digest as its input. It builds nothing.",keep:"Delivery and integration stay separate systems with separate permissions.",
+  g_:"on:\n  workflow_run:\n    workflows: [ci]\n    types: [completed]",j_:"Downstream job: build job: 'payments-deploy', parameters: [string(name: 'DIGEST', value: env.DIGEST)]"},
+ {id:"resolve",g:"g8",t:"auto",short:"Verify digest",name:"Verify the signature and digest",cost:8,wait:0,needs:["sign"],cmd:"cosign verify $ECR/payments@$DIGEST",what:"Before deploying anything, check it is the artifact CI signed.",keep:"What is deployed is provably what was built and reviewed.",skip:"Delivery trusts whatever name it was handed."},
+ {id:"dev",g:"g8",t:"auto",short:"Deploy pre-prod",name:"Deploy to pre-production",cost:45,wait:0,cmd:"helm upgrade --install payments ./chart -n preprod --set image.digest=$DIGEST --wait",what:"The same digest goes to a pre-production environment.",keep:"Real deployment mechanics are exercised before any stakeholder is asked to sign off.",skip:"Stakeholders approve something that has never run. The first real deploy is production."},
+ {id:"smoke",g:"g9",t:"auto",short:"Smoke test",name:"Smoke test",cost:60,wait:0,needs:["dev"],cmd:"curl -sf https://preprod.payments.internal/healthz && k6 run smoke.js",what:"A health check plus a short run of real requests.",keep:"Answers one question quickly: is it alive and behaving under a little traffic?",skip:"A broken deploy is discovered by stakeholders, or by users."},
+ {id:"perf",g:"g9",t:"auto",short:"Load test",name:"Load test",cost:90,wait:0,needs:["dev"],cmd:"k6 run --vus 200 --duration 120s load.js",what:"Pushes realistic load at pre-production and compares latency with a budget.",keep:"Finds performance regressions before real users feel them.",skip:"Slowness is discovered in production, under real traffic."},
+ {id:"stake",g:"g10",t:"human",short:"Stakeholders",name:"Stakeholder review (human gate 2): lead architect and others",cost:0,wait:24,what:"The people accountable for the system decide that this release, now, goes into main.",keep:"A different question from SD3: not 'is it built well' but 'should this ship now, and does it fit the system?'",skip:"Anything that clears SD3 goes live automatically. That is continuous deployment: fine with strong tests, a canary and fast rollback, a bet without them.",
+  g_:"environment: production   # required reviewers: lead architect and stakeholders",j_:"input message: 'Release payments to production?', submitter: 'stakeholders'",env:"production",who:"stakeholders",ask:"Release payments to production?"},
+ {id:"merge",g:"g10",t:"fixed",short:"Merge to main",name:"Merge to main",cost:0,wait:0,what:"Only now does the change become part of main, the source of truth for production.",keep:"Main only ever holds changes that passed every gate before it.",
+  g_:"Ruleset on main: require PR, status checks, SD3 and stakeholder approvals",j_:"Same GitHub ruleset on main. Jenkins only builds what has been merged."},
+ {id:"canary",g:"g11",t:"auto",short:"Canary",name:"Canary 10% with automatic rollback",cost:180,wait:0,cmd:"kubectl argo rollouts set image payments api=$ECR/payments@$DIGEST",what:"A slice of real traffic goes to the new version while errors and latency are compared with the old one.",keep:"Limits the damage to a small slice of users, and rolls back without waiting for a human at 2am.",skip:"Everyone gets the change at once. Recovery depends on someone noticing."},
+ {id:"full",g:"g11",t:"auto",short:"Promote 100%",name:"Promote to 100%",cost:40,wait:0,needs:["canary"],cmd:"kubectl argo rollouts promote payments --full",what:"Once the analysis passes, shift all traffic to the new digest.",keep:"Promotion is a deliberate step with a rollback plan, not an accident.",skip:"The canary never finishes, leaving two versions running."},
+ {id:"slo",g:"g11",t:"auto",short:"Watch SLOs",name:"Watch the SLO burn rate",cost:30,wait:0,needs:["full"],cmd:"scripts/watch-slo.sh payments 15m",what:"Keep watching error budget burn for a while after full rollout, and roll back if it spikes.",keep:"Some failures only show once everyone is on the new version.",skip:"After the canary, nobody is watching."},
+ {id:"live",g:"g11",t:"fixed",short:"Live",name:"Live in production",cost:0,wait:0,what:"The digest serves all traffic. The previous digest stays one command away.",keep:"Rollback is a revert, not a rebuild.",g_:"kubectl argo rollouts status payments --watch",j_:"Deploy job finishes green. Previous DIGEST stays one parameter away."},
+ {id:"bypass",g:"g12",t:"control",short:"Admin bypass",name:"A named admin group may bypass the rules",cost:0,wait:0,what:"Some users, not all, can skip branch protection in an emergency such as a broken main or an outage hotfix.",keep:"A real emergency does not wait for two review groups. The group is small and named.",skip:"Nobody can ship around the process, even in an outage. Teams invent worse workarounds.",
+  g_:"Settings > Rules > Rulesets > main > Bypass list: add the team release-admins",j_:"The same GitHub ruleset bypass list. In Jenkins keep Overall/Administer to a small group."},
+ {id:"audit",g:"g12",t:"control",short:"Bypass log",name:"Every bypass is logged and reviewed",cost:0,wait:0,what:"Bypassing is allowed, but never silent: who, when, which rule, which commit.",keep:"Bypass becomes visible and reviewable. Abuse is discoverable, so the option stays trustworthy.",skip:"A bypass leaves no trace. You find out from the outage, not from the log.",
+  g_:"Stream the audit log to your SIEM and alert on any bypass event. Review the alerts daily.",j_:"Audit Trail plugin plus the GitHub audit log stream. Alert on any bypass."}
+];
+const FLM={}; FL.forEach(function(x){ x.on=1; FLM[x.id]=x; });
+const FSC=[
+ {id:"clean",label:"A clean, correct change",clean:1},
+ {id:"secret",label:"A real API key committed in a config file",catch:["secrets"],maybe:["peer","sd3"],msg:"The secret scan finds the key in the diff in ten seconds. Nothing was built.",loss:"A live credential sits in git history forever. Rotating it is the only fix."},
+ {id:"lint",label:"An error return that nobody checks",catch:["lint"],maybe:["peer","sd3"],msg:"Lint flags the unchecked error in seconds. Nothing was even built.",loss:"A failed rollback is silently ignored and a rare transaction leaks."},
+ {id:"bug",label:"A double-charge bug",catch:["unit","itest"],maybe:["peer","sd3"],msg:"A test replays the request and finds two charges. The bug never becomes an artifact.",loss:"Customers are charged twice."},
+ {id:"dep",label:"A new dependency with a known vulnerability",catch:["sca","iscan"],maybe:[],msg:"The dependency scan matches the library to a published CVE and fails.",loss:"A known exploit ships inside your own dependency tree."},
+ {id:"cve",label:"A base image with a critical CVE",catch:["iscan"],maybe:[],msg:"Trivy finds a CRITICAL vulnerability in the base image layer and fails the run.",loss:"A known, exploitable library ships to production."},
+ {id:"wire",label:"A Helm chart missing a required setting",catch:["itest","dev","smoke"],maybe:["sd3"],msg:"The pods crash-loop in the throwaway environment. Unit tests could never see this.",loss:"Pods crash-loop in production during the rollout."},
+ {id:"api",label:"A change that quietly breaks another team's API consumer",catch:["contract"],maybe:["sd3","stake"],msg:"The contract check fails: the consumer still expects the field you removed.",loss:"Another team's service starts failing with no change on their side."},
+ {id:"design",label:"Works and passes tests, but breaks a service boundary",catch:[],maybe:["peer","sd3","stake"],msg:"",loss:"Hidden coupling now and a cross-team outage later. No tool could have seen it."},
+ {id:"load",label:"Fine in tests, slow under real load",catch:["perf","canary"],maybe:[],msg:"The load test or the canary slice shows latency far above budget and stops the release.",loss:"Every user hits the slow path until someone notices."},
+ {id:"swap",label:"Production runs different bytes than the ones reviewed",catch:["resolve"],maybe:[],msg:"Delivery verifies the signature on the exact digest, and refuses anything else.",loss:"Production runs a build that no test and no reviewer ever saw."},
+ {id:"hotfix",label:"An admin ships an emergency fix straight to main",hot:1}
+];
+const FPRE={mach:function(x){ return x.t==="human"?0:1; },min:function(x){ return ["deps","unit","dbuild","oidc","push","audit"].indexOf(x.id)>-1?1:0; }};
+let flSel="iscan",flRun=0,flTab="ci";
+const flOn=function(id){ const x=FLM[id]; return x.t==="fixed"||!!x.on; };
+const flEff=function(id){ const x=FLM[id]; return flOn(id)&&(x.needs||[]).every(flEff); };
+const flUnmet=function(x){ return (x.needs||[]).filter(function(n){ return !flEff(n); }); };
+const flCost=function(x){ return (x.cc!=null&&flEff("cache"))?x.cc:x.cost; };
+const flEsc=function(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); };
+const flFmt=function(s){ return s<60?s+"s":Math.floor(s/60)+"m "+(s%60>0?(s%60)+"s":"").trim(); };
+function gTime(g){
+  const st=FL.filter(function(x){ return x.g===g.id&&flEff(x.id)&&x.t!=="human"; });
+  if(!st.length) return 0;
+  if(!g.par) return st.reduce(function(a,x){ return a+flCost(x); },0);
+  return Math.max.apply(null,st.map(function(x){ return flCost(x)+(x.needs||[]).reduce(function(a,n){ const y=FLM[n]; return a+(y&&y.g===g.id&&flEff(n)?flCost(y):0); },0); }));
+}
+function gSeq(g){ return FL.filter(function(x){ return x.g===g.id&&flEff(x.id)&&x.t!=="human"; }).reduce(function(a,x){ return a+flCost(x); },0); }
+function evalScn(s){
+  if(s.hot){
+    if(!flOn("bypass")) return {k:"caught",at:"merge",txt:"Blocked. With no bypass group, even an admin goes through the pull request, CI and both reviews. Slower in an outage, but nothing skips the process."};
+    return flOn("audit")?{k:"logged",txt:"Allowed for the named group only, and recorded: who, when, which rule, which commit. Someone reviews the entry the next day."}
+      :{k:"escapes",txt:"Allowed, and nothing was recorded. You find out from the incident, not from a log.",miss:["Bypass log"]};
+  }
+  if(s.clean) return {k:"pass"};
+  const first=function(ids){ return FL.find(function(x){ return flEff(x.id)&&ids.indexOf(x.id)>-1; }); };
+  let h=first(s.catch||[]); if(h) return {k:"caught",at:h.id};
+  h=first(s.maybe||[]); if(h) return {k:"maybe",at:h.id};
+  return {k:"escapes",miss:FL.filter(function(x){ return !flEff(x.id)&&(s.catch||[]).indexOf(x.id)>-1; }).map(function(x){ return x.short; })};
+}
+function scnText(s,r){
+  if(r.k==="pass") return "Passes every step you left on and goes live.";
+  if(r.k==="caught") return r.txt||s.msg;
+  if(r.k==="maybe") return "Only a person can see this, and only if they look closely. If they miss it: "+s.loss;
+  if(r.k==="logged") return r.txt;
+  return (s.loss||r.txt)+(r.miss&&r.miss.length?" Off or unable to run, and would have stopped it: "+r.miss.join(", ")+".":"");
+}
+/* ---- commands per tool ---- */
+function cmdFor(x,tool){
+  let c=(tool==="gha"&&x.cmdG)||x.cmd||"";
+  if(tool==="gha") c=c.replace("--load","--push");
+  if(x.id==="dbuild"&&flEff("cache")) c=c.replace("buildx build","buildx build "+(tool==="gha"?"--cache-from type=gha --cache-to type=gha,mode=max":"--cache-from type=registry,ref=$ECR/payments:buildcache --cache-to type=registry,ref=$ECR/payments:buildcache,mode=max"));
+  return c;
+}
+function snip(x,tool){
+  const o=tool==="gha"?x.g_:x.j_; if(o) return o;
+  const c=cmdFor(x,tool);
+  if(tool==="gha") return "- name: "+x.short+"\n  run: "+c;
+  if(x.id==="deps"&&flEff("cache")) return "stage('"+x.short+"') {\n  steps {\n    cache(maxCacheSize: 250, caches: [\n      arbitraryFileCache(path: '.gocache', cacheValidityDecidingFile: 'go.sum')\n    ]) { sh '"+c+"' }\n  }\n}";
+  return "stage('"+x.short+"') {\n  steps { sh '"+c+"' }\n}";
+}
+const FL_ECR="123456789012.dkr.ecr.eu-west-1.amazonaws.com";
+function genGha(lane){
+  let y=lane===1?"name: ci\n\non:\n  pull_request:\n    branches: [main]      # a pull request into main is what starts CI\n\nconcurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true\n\npermissions:\n  contents: read\n  id-token: write         # OIDC, no stored cloud keys\n\nenv:\n  SHA: ${{ github.sha }}\n  ECR: "+FL_ECR+"\n  IMG: "+FL_ECR+"/payments:pr-${{ github.sha }}   # jobs run on separate machines, so the build job pushes this\n                                                      # pull-request tag and later jobs pull it. Only publish, after\n                                                      # SD3 review, creates the release tag.\n\njobs:\n"
+    :"name: cd\n\non:\n  workflow_run:\n    workflows: [ci]\n    types: [completed]    # starts when ci, including the SD3 review, succeeded\n\nconcurrency:\n  group: cd-payments\n  cancel-in-progress: false   # never cancel a half-finished rollout\n\npermissions:\n  contents: read\n  id-token: write\n\nenv:\n  ECR: "+FL_ECR+"\n  # DIGEST is handed over from the ci run (a job output or artifact), never rebuilt\n\njobs:\n";
+  let prev=[];
+  FG.filter(function(g){ return g.lane===lane; }).forEach(function(g){
+    const st=FL.filter(function(x){ return x.g===g.id&&flOn(x.id)&&(x.cmd||x.env||x.id==="checkout"||x.id==="cache"||x.id==="oidc"); });
+    if(!st.length) return;
+    const jobs=[];
+    const job=function(jid,list){
+      const gate=list.length===1&&list[0].env;
+      y+="  "+jid+":\n";
+      if(prev.length) y+="    needs: ["+prev.join(", ")+"]\n";
+      if(lane===2&&!prev.length) y+="    if: ${{ github.event.workflow_run.conclusion == 'success' }}\n";
+      if(gate) y+="    environment: "+gate+"    # required reviewers: "+list[0].who+"\n";
+      y+="    runs-on: ubuntu-latest\n    steps:\n";
+      if(gate){ y+="      - run: echo \"approved by a member of "+list[0].who+"\"\n"; }
+      else {
+        if(lane===1) y+="      - uses: actions/checkout@v4\n";
+        list.forEach(function(x){
+          if(x.id==="checkout") return;
+          const s=snip(x,"gha").split("\n").map(function(l){ return "      "+l; }).join("\n");
+          y+=s+"\n";
+          if(x.id==="push") y+="      - run: echo \"DIGEST=$(crane digest $ECR/payments:$SHA)\" >> $GITHUB_ENV\n";
+        });
+      }
+      jobs.push(jid);
+    };
+    if(g.par&&st.length>1) st.forEach(function(x){ job(x.id,[x]); });
+    else job(g.slug,st);
+    prev=jobs;
+  });
+  return y;
+}
+function genJenkins(lane){
+  let y=lane===1?"// Jenkinsfile: Multibranch Pipeline, runs for every pull request into main\npipeline {\n  agent { kubernetes { yamlFile 'ci/pod.yaml' } }   // a fresh pod per build\n  options {\n    timestamps()\n    timeout(time: 45, unit: 'MINUTES')\n    disableConcurrentBuilds(abortPrevious: true)\n  }\n  environment {\n    SHA = \"${env.GIT_COMMIT}\"\n    IMG = \"payments:${env.GIT_COMMIT}\"   // stays on this agent, so no pull-request tag is needed\n    ECR = '"+FL_ECR+"'\n  }\n  stages {\n"
+    :"// Jenkinsfile.deploy: a separate job. Its input is a digest, not a branch.\npipeline {\n  agent { kubernetes { yamlFile 'cd/deployer-pod.yaml' } }\n  parameters { string(name: 'DIGEST', description: 'sha256 digest to deploy') }\n  options { disableConcurrentBuilds(); timeout(time: 3, unit: 'DAYS') }\n  environment { ECR = '"+FL_ECR+"' }\n  stages {\n";
+  const ind=function(s,n){ const p=new Array(n+1).join(" "); return s.split("\n").map(function(l){ return p+l; }).join("\n"); };
+  const one=function(x){
+    if(x.env) return "stage('"+x.short+"') {\n  options { timeout(time: 2, unit: 'DAYS') }\n  steps { "+snip(x,"jenkins")+" }\n}";
+    if(x.id==="checkout") return "stage('Checkout') {\n  steps { checkout scm }\n}";
+    if(x.id==="cache") return "// Job Cacher plugin: the cache(...) block below restores and saves caches around install and build";
+    if(x.id==="oidc") return "stage('Cloud login') {\n  // the agent pod has an IAM role (IRSA), so there are no stored keys\n  steps { sh 'aws sts get-caller-identity' }\n}";
+    let s=snip(x,"jenkins");
+    if(x.id==="push") s="stage('Push + digest') {\n  steps {\n    sh '"+cmdFor(x,"jenkins")+"'\n    script { env.DIGEST = sh(script: 'crane digest $ECR/payments:$SHA', returnStdout: true).trim() }\n  }\n}";
+    return s;
+  };
+  FG.filter(function(g){ return g.lane===lane; }).forEach(function(g){
+    const st=FL.filter(function(x){ return x.g===g.id&&flOn(x.id)&&(x.cmd||x.env||x.id==="checkout"||x.id==="cache"||x.id==="oidc"); });
+    if(!st.length) return;
+    if(g.par&&st.length>1){
+      y+="    stage('"+g.title+"') {\n      parallel {\n"+st.map(function(x){ return ind(one(x),8); }).join("\n")+"\n      }\n    }\n";
+    } else st.forEach(function(x){ y+=ind(one(x),4)+"\n"; });
+  });
+  y+="  }\n";
+  if(lane===1) y+="  post {\n    success { build job: 'payments-deploy', wait: false, parameters: [string(name: 'DIGEST', value: env.DIGEST ?: '')] }\n    failure { echo 'CI failed: nothing was published, nothing will deploy' }\n  }\n";
+  return y+"}\n";
+}
+function flFile(){ return (TOOL==="gha"?genGha:genJenkins)(flTab==="ci"?1:2); }
+/* ---- painting ---- */
+function flDetail(){
+  const x=FLM[flSel], g=FGM[x.g], tool=TOOL==="gha"?"GitHub Actions":"Jenkins";
+  const tag=x.t==="human"?"Human gate, waits for a person":x.t==="fixed"?"Always on":x.t==="control"?"Control":"Automatic, runs on a machine";
+  const um=flUnmet(x);
+  document.getElementById("fl-detail").innerHTML='<h3>'+flEsc(x.name)+'</h3><div class="meta">'+tag+(x.cost?" · about "+flFmt(flCost(x))+(x.cc!=null&&flEff("cache")?" (cached)":""):"")+(x.wait?" · typical wait "+x.wait+"h":"")+'</div>'
+   +'<p>'+flEsc(x.what)+'</p>'
+   +(um.length?'<div class="nd"><b>Cannot run:</b> it needs '+um.map(function(n){ return flEsc(FLM[n].short); }).join(", ")+', which is off.</div>':"")
+   +(g.can?'<div class="pw"><b>'+(g.par?"Runs side by side":"Could run side by side")+'.</b> '+flEsc(g.why)+'</div>':(g.why&&g.lane!==3?'<div class="pw"><b>Runs in order.</b> '+flEsc(g.why)+'</div>':""))
+   +'<div class="kp"><b>Keep it on:</b> '+flEsc(x.keep)+'</div>'
+   +'<div class="sk"><b>If you skip it:</b> '+flEsc(x.skip||"Not optional. Without it there is no flow to protect.")+'</div>'
+   +'<div class="impl"><b>In '+tool+'</b><pre>'+flEsc(snip(x,TOOL))+'</pre></div>';
+  document.querySelectorAll("#fl-graph .fl-row").forEach(function(r){ r.setAttribute("aria-current",r.dataset.id===flSel); });
+}
+function flPaint(){
+  flRun++;
+  const ae=document.activeElement, row=ae&&ae.closest?ae.closest("#fl-graph .fl-row"):null;
+  const keep=row?{id:row.dataset.id,input:ae.tagName==="INPUT"}:(ae&&ae.id&&ae.id.indexOf("par-")===0?{pid:ae.id}:null);
+  const gr=document.getElementById("fl-graph"); gr.innerHTML="";
+  let n=0;
+  FL_LANES.forEach(function(L,li){
+    const h=document.createElement("h4"); h.className="lanehd"; h.innerHTML=flEsc(L[0])+'<small>'+flEsc(L[1])+'</small>'; gr.appendChild(h);
+    const wrap=document.createElement("div"); wrap.className="fl-groups"; gr.appendChild(wrap);
+    FG.filter(function(g){ return g.lane===li; }).forEach(function(g){
+      const el=document.createElement("div"); el.className="fl-g"+(g.par?" par":"");
+      const gnum=li===3?"":(++n);
+      const t=gTime(g), s=gSeq(g);
+      el.innerHTML='<div class="gh">'+(gnum?'<span class="gn">'+gnum+'</span>':"")+flEsc(g.title)+'</div>'
+        +(t?'<div class="gt">'+flFmt(t)+(g.par&&s>t?' <b>(saves '+flFmt(s-t)+')</b>':"")+'</div>':"");
+      if(g.can){
+        const p=document.createElement("label"); p.className="fl-par";
+        p.innerHTML='<span class="sw"><input type="checkbox" role="switch" id="par-'+g.id+'" aria-label="Run '+flEsc(g.title)+' side by side"'+(g.par?" checked":"")+'><i></i></span>side by side';
+        p.querySelector("input").addEventListener("change",function(e){ g.par=e.target.checked?1:0; flPaint(); });
+        el.appendChild(p);
+      }
+      const box=document.createElement("div"); box.className="fl-steps"; el.appendChild(box);
+      FL.filter(function(x){ return x.g===g.id; }).forEach(function(x){
+        const r=document.createElement("div"); r.className="fl-row"+(flOn(x.id)?"":" off"); r.dataset.id=x.id; r.dataset.state="idle";
+        const fixed=x.t==="fixed", um=flUnmet(x).length>0&&flOn(x.id);
+        const right=um?'<span class="tag warn" title="needs a step that is off">needs</span>':x.t==="human"?'<span class="tag human">'+x.wait+'h</span>':(x.cost?'<span class="tag">'+flFmt(flCost(x))+'</span>':"");
+        r.innerHTML='<label class="sw'+(fixed?" lock":"")+'"><input type="checkbox" role="switch" aria-label="Include '+flEsc(x.name)+'"'+(flOn(x.id)?" checked":"")+(fixed?" disabled":"")+'><i></i></label>'
+          +'<button class="nm"><span class="lamp"></span>'+flEsc(x.short)+'</button>'+right;
+        r.querySelector("input").addEventListener("change",function(e){ x.on=e.target.checked?1:0; flSel=x.id; flPaint(); });
+        r.querySelector(".nm").addEventListener("click",function(){ flSel=x.id; flDetail(); });
+        box.appendChild(r);
+      });
+      wrap.appendChild(el);
+    });
+  });
+  flDetail();
+  const tog=FL.filter(function(x){ return x.t!=="fixed"; }), on=FL.filter(function(x){ return flEff(x.id); });
+  const rs=FSC.map(function(s){ return evalScn(s); });
+  const ci=FG.filter(function(g){ return g.lane===1||g.lane===2; });
+  const wall=ci.reduce(function(a,g){ return a+gTime(g); },0), tot=ci.reduce(function(a,g){ return a+gSeq(g); },0);
+  const wait=on.reduce(function(a,x){ return a+x.wait; },0), gates=on.filter(function(x){ return x.t==="human"; }).length;
+  document.getElementById("fl-sum").innerHTML='<div><span>Steps on</span><b>'+tog.filter(function(x){ return flOn(x.id); }).length+' of '+tog.length+'</b></div>'
+   +'<div><span>Machine time, wall clock</span><b>'+flFmt(wall)+(tot>wall?' <small>(one by one: '+flFmt(tot)+')</small>':"")+'</b></div>'
+   +'<div><span>Human gates</span><b>'+gates+' (about '+wait+'h waiting)</b></div>'
+   +'<div><span>Reach production</span><b>'+rs.filter(function(r){ return r.k==="escapes"; }).length+' of '+(FSC.length-1)+' risks</b></div>'
+   +'<div><span>Rely on a human noticing</span><b>'+rs.filter(function(r){ return r.k==="maybe"; }).length+' of '+(FSC.length-1)+'</b></div>';
+  const mx=document.getElementById("fl-mx"); mx.innerHTML="";
+  FSC.forEach(function(s,i){
+    const r=rs[i], at=r.at?FLM[r.at].short:"";
+    const pill=r.k==="pass"?["go","Ships"]:r.k==="caught"?["go","Stopped by "+at]:r.k==="maybe"?["wait","Maybe stopped by "+at]:r.k==="logged"?["wait","Allowed, logged"]:["stop","Reaches production"];
+    const b=document.createElement("button"); b.className="mx"; b.dataset.k=r.k;
+    b.innerHTML='<b>'+flEsc(s.label)+'</b><span class="pl '+pill[0]+'">'+flEsc(pill[1])+'</span><small>'+flEsc(scnText(s,r))+'</small>';
+    b.addEventListener("click",function(){ playScn(s); }); mx.appendChild(b);
+  });
+  const nm=TOOL==="gha"?(flTab==="ci"?".github/workflows/ci.yml":".github/workflows/cd.yml"):(flTab==="ci"?"Jenkinsfile":"Jenkinsfile.deploy");
+  document.getElementById("fl-file-lede").textContent="Generated from the steps you left on. Steps with a blue bar become "+(TOOL==="gha"?"jobs that share the same needs, so they run side by side.":"stages inside a parallel { } block.")+" Showing "+nm+".";
+  document.getElementById("fl-code").textContent=flFile();
+  document.getElementById("fl-tab-ci").setAttribute("aria-pressed",flTab==="ci"); document.getElementById("fl-tab-cd").setAttribute("aria-pressed",flTab==="cd");
+  if(!document.getElementById("fl-con").children.length) flw("out","Click a situation below the pipeline to run it through the steps you left on.");
+  if(keep){ const t=keep.pid?document.getElementById(keep.pid):document.querySelector('#fl-graph .fl-row[data-id="'+keep.id+'"] '+(keep.input?"input":".nm")); if(t&&!t.disabled) t.focus(); }
+}
+const flSleep=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
+function flw(k,t){ const c=document.getElementById("fl-con"), e=document.createElement("span"); e.className="l "+k; e.textContent=t; c.appendChild(e); c.scrollTop=c.scrollHeight; }
+function flSet(id,s){ const r=document.querySelector('#fl-graph .fl-row[data-id="'+id+'"]'); if(r) r.dataset.state=s; }
+async function playScn(s){
+  flPaint(); const my=++flRun, res=evalScn(s);
+  document.getElementById("fl-con").innerHTML=""; flw("hdr","// "+s.label);
+  document.getElementById("fl-graph").scrollIntoView({block:"start",behavior:"smooth"});
+  if(s.hot){
+    flw("cmd","git push origin main   (as an admin)"); await flSleep(400); if(my!==flRun) return;
+    if(!flOn("bypass")){ flSet("merge","stop"); flw("err","rejected: pull request required, and no bypass group is configured"); }
+    else { flSet("bypass","go"); flw("warn","branch protection bypassed by @release-admin");
+      if(flOn("audit")){ flSet("audit","go"); flw("ok","audit log written: actor, time, rule skipped, commit"); } else flw("err","no log entry was written"); }
+    flw("note",res.txt); return;
+  }
+  let t=0;
+  for(const x of FL.filter(function(y){ return flEff(y.id); })){
+    flSet(x.id,"motion"); flSel=x.id; flDetail(); await flSleep(170); if(my!==flRun) return;
+    if(res.at===x.id&&res.k==="caught"){ flSet(x.id,"stop"); flw("err","stopped at: "+x.name); flw("note",s.msg); flw("out","Nothing after this step ran. Nothing reached production."); return; }
+    if(res.at===x.id&&res.k==="maybe"){ flSet(x.id,"wait"); flw("warn","a reviewer may notice this at: "+x.name); flw("note",scnText(s,res)); return; }
+    flSet(x.id,"go"); t+=flCost(x); flw(x.t==="human"?"ok":"out",(x.t==="human"?"approved: ":x.cost?"passed: ":"")+x.name);
+  }
+  const g=FL.filter(function(x){ return x.t==="human"&&flEff(x.id); }).length;
+  if(res.k==="pass") flw("ok","Live in production. "+g+" human gate"+(g===1?"":"s")+".");
+  else { flw("err","reached production: "+s.loss); if(res.miss&&res.miss.length) flw("note","Off or unable to run, and would have stopped it: "+res.miss.join(", ")+"."); }
+}
+function flWire(){
+  document.querySelectorAll(".fl-presets button").forEach(function(b){
+    b.addEventListener("click",function(){
+      const p=b.dataset.p;
+      if(p==="seq"||p==="par"){ FG.forEach(function(g){ if(g.can) g.par=p==="par"?1:0; }); }
+      else { FL.forEach(function(x){ if(x.t!=="fixed") x.on=(p==="all"||FPRE[p](x))?1:0; }); if(p==="all") FG.forEach(function(g){ if(g.can) g.par=1; }); }
+      flPaint();
+    });
+  });
+  document.getElementById("fl-tab-ci").addEventListener("click",function(){ flTab="ci"; flPaint(); });
+  document.getElementById("fl-tab-cd").addEventListener("click",function(){ flTab="cd"; flPaint(); });
+  document.getElementById("fl-copy").addEventListener("click",function(){
+    const b=document.getElementById("fl-copy"), t=document.getElementById("fl-code").textContent;
+    const done=function(m){ b.textContent=m; setTimeout(function(){ b.textContent="Copy"; },1500); };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ done("Copied"); },function(){ done("Select and copy"); }); else done("Select and copy");
+  });
+}
+flWire();
+[CI_EVENTS.gha,CI_EVENTS.jenkins].forEach(function(a){ a.unshift(a.splice(1,1)[0]); });
+
+/* ===== FOUNDATION: tool picker ===== */
+const TC=[
+ ["Where the pipeline lives","A YAML file in .github/workflows/, versioned with the code","A Jenkinsfile at the repo root, read by a Multibranch Pipeline job"],
+ ["What starts it","on: pull_request, workflow_run, push, schedule","A GitHub webhook to Jenkins, or a downstream build trigger"],
+ ["Where it runs","GitHub-hosted runners, or self-hosted runners you register","Agents you run: VMs, or one Kubernetes pod per build"],
+ ["Running steps in parallel","Jobs with no needs between them run side by side","A parallel { } block inside a stage"],
+ ["Caches","actions/cache and the buildx cache backend","The Job Cacher plugin, or a persistent agent volume"],
+ ["Human approval","Environments with required reviewers","An input step limited to a submitter group"],
+ ["Cloud credentials","OIDC token exchange, no stored keys","An IAM role on the agent (IRSA), no stored keys"],
+ ["Who can bypass protection","The ruleset bypass list on GitHub","The same GitHub ruleset, plus Jenkins folder and role permissions"],
+ ["Upkeep","Nothing to upgrade. You pin action versions.","You upgrade Jenkins core and plugins, so budget for it"]
+];
+function renderTool(){
+  document.querySelectorAll(".tcard").forEach(function(c){ c.setAttribute("aria-checked",c.dataset.tool===TOOL); });
+  const g=TOOL==="gha", e=document.getElementById("tcmp");
+  let h='<div class="h">Same question</div><div class="h'+(g?" act":"")+'">GitHub Actions</div><div class="h'+(g?"":" act")+'">Jenkins</div>';
+  TC.forEach(function(r){ h+='<div>'+r[0]+'</div><div'+(g?' class="act"':"")+'>'+r[1]+'</div><div'+(g?"":' class="act"')+'>'+r[2]+'</div>'; });
+  e.innerHTML=h;
+  document.getElementById("jcd-jenkins").setAttribute("aria-pressed",JCD==="jenkins");
+  document.getElementById("jcd-argo").setAttribute("aria-pressed",JCD==="argo");
+}
+document.querySelectorAll(".tcard").forEach(function(c){ c.addEventListener("click",function(){ setTool(c.dataset.tool); }); });
+document.getElementById("jcd-jenkins").addEventListener("click",function(){ JCD="jenkins"; onEngineChange(); renderTool(); });
+document.getElementById("jcd-argo").addEventListener("click",function(){ JCD="argo"; onEngineChange(); renderTool(); });
+
+
+setTool("gha"); goView(0,false);
 </script>
-</body>
-</html>
+</body></html>
