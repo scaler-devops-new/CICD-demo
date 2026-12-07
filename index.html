@@ -364,6 +364,13 @@ body[data-theme=jenkins] .jcd{display:flex}
 .fl-tabs .grow{flex:1}.fl-tabs button[aria-pressed=true]{border-color:var(--motion);color:var(--motion)}
 .jcd .btn[aria-pressed=true]{border-color:var(--motion);color:var(--motion);font-weight:700}
 .jcd .btn[aria-pressed=true]::before{content:"\2713  "}
+.fl-g.cur{border-color:var(--motion);box-shadow:0 0 0 2px color-mix(in srgb,var(--motion) 30%,transparent)}
+.fl-g.done{border-color:var(--go)}.fl-g.done .gn{background:var(--go);color:var(--on-motion)}
+.fl-nav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.fl-nav .btn:disabled{opacity:.35}
+.fl-lang{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:10px 14px;margin-bottom:12px;border:1px solid var(--rail-soft);border-left:3px solid var(--motion);border-radius:var(--r);background:var(--ink2);font-size:13.5px;color:var(--muted)}
+.fl-lang b{color:var(--paper)}.fl-lang code{font:12.5px var(--mono);color:var(--paper)}
+.pick select{font:600 14px var(--sans);padding:7px 10px;border:1px solid var(--rail);border-radius:var(--r);background:var(--ink2);color:var(--paper)}
+.pick select:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
 .btn.sm{padding:6px 12px;font-size:13px}
 </style></head>
 <body data-theme="gha">
@@ -416,6 +423,7 @@ body[data-theme=jenkins] .jcd{display:flex}
 <section class="view" id="view-flow" role="tabpanel"><div class="guide"><span class="s">Step 2 of 8</span><span><b>Do this: switch steps off, turn parallel on and off, and click a risk to watch it travel.</b></span><span>Next: run CI step by step.</span></div>
   <h2 class="sec">Design your pipeline</h2>
   <p class="lede">Built on the tool and protection rules you chose in step 1. A pull request starts CI. Steps with a blue bar run <b>side by side</b>, so only the slowest one sets the time. After CI passes, SD3 signs off and the artifact gets its digest. That starts CD, where stakeholders approve before anything merges into main and goes live. Switch any step off to see what you stop catching.</p>
+  <div class="fl-lang" id="fl-lang"></div>
   <div class="fl-presets"><span>Start from:</span>
     <button class="btn sm" data-p="all">Your proposed flow</button><button class="btn sm" data-p="mach">Machines only, no human gates</button><button class="btn sm" data-p="min">Bare minimum</button>
     <button class="btn sm" data-p="seq">Run everything one after another</button><button class="btn sm" data-p="par">Run independent steps in parallel</button></div>
@@ -2397,20 +2405,20 @@ const FL=[
  {id:"checkout",g:"g1",t:"fixed",short:"Checkout",name:"Check out the code at the PR's commit",cost:8,wait:0,what:"The runner gets the exact commit under test, not a branch name that may move.",keep:"Everything after this is about one specific SHA.",
   g_:"- uses: actions/checkout@v4",j_:"checkout scm"},
  {id:"cache",g:"g1",t:"auto",short:"Caches",name:"Restore dependency and build caches",cost:12,wait:0,what:"Restore downloaded modules and Docker layers from earlier runs, keyed on the lockfile.",keep:"Install drops from about 25s to 4s and the image build from about 110s to 45s. Cache hits cost nothing.",skip:"Every run re-downloads and rebuilds the world. Slower feedback, and more load on registries.",
-  g_:"- uses: actions/cache@v4\n  with:\n    path: ~/go/pkg/mod\n    key: deps-${{ hashFiles('go.sum') }}",
+  g_:"- uses: actions/cache@v4\n  with:\n    path: {cachePath}\n    key: deps-${{ hashFiles('{lock}') }}",
   j_:"cache(maxCacheSize: 250, caches: [\n  arbitraryFileCache(path: '.gocache', cacheValidityDecidingFile: 'go.sum')\n]) { sh 'go mod download' }   // Job Cacher plugin"},
- {id:"deps",g:"g1",t:"auto",short:"Install deps",name:"Install dependencies",cost:25,cc:4,wait:0,needs:["checkout"],cmd:"go mod download",what:"Download the modules the code imports, verified against the lockfile.",keep:"Everything that compiles or tests code needs this. A lockfile makes it reproducible.",skip:"Lint, SCA and unit tests have nothing to work with."},
- {id:"fmt",g:"g2",t:"auto",short:"Format",name:"Check formatting",cost:5,wait:0,needs:["checkout"],cmd:"test -z \"$(gofmt -l .)\"",what:"Fails if any file is not formatted the standard way.",keep:"Ends formatting debates and noisy diffs in about five seconds.",skip:"Review comments about whitespace, and diffs full of reformatting."},
+ {id:"deps",g:"g1",t:"auto",short:"Install deps",name:"Install dependencies",cost:25,cc:4,wait:0,needs:["checkout"],cmd:"{deps}",what:"Download the modules the code imports, verified against the lockfile.",keep:"Everything that compiles or tests code needs this. A lockfile makes it reproducible.",skip:"Lint, SCA and unit tests have nothing to work with."},
+ {id:"fmt",g:"g2",t:"auto",short:"Format",name:"Check formatting",cost:5,wait:0,needs:["checkout"],cmd:"{fmt}",what:"Fails if any file is not formatted the standard way.",keep:"Ends formatting debates and noisy diffs in about five seconds.",skip:"Review comments about whitespace, and diffs full of reformatting."},
  {id:"secrets",g:"g2",t:"auto",short:"Secret scan",name:"Scan the diff for secrets",cost:10,wait:0,needs:["checkout"],cmd:"gitleaks detect --redact --log-opts=origin/main..HEAD",what:"Looks for API keys, tokens and private keys in the commits of this pull request.",keep:"A secret in git history is compromised forever. Catching it before merge is the only cheap moment.",skip:"A leaked key is found by an attacker first, or by an audit months later."},
- {id:"lint",g:"g2",t:"auto",short:"Lint",name:"Lint",cost:35,wait:0,needs:["deps"],cmd:"golangci-lint run ./...",what:"Suspicious-code checks that never run the program.",keep:"Fails in seconds and costs almost nothing. Reviewers stop spending attention on what a tool finds free.",skip:"Unchecked errors and common bug patterns reach reviewers, or production."},
- {id:"sast",g:"g2",t:"auto",short:"SAST",name:"Static security analysis (SAST)",cost:45,wait:0,needs:["checkout"],cmd:"semgrep --config p/golang --error",what:"Pattern-matches your own code for injection, unsafe crypto and similar flaws.",keep:"Finds vulnerabilities in code you wrote, which no dependency scanner can.",skip:"Security review depends entirely on humans noticing."},
- {id:"sca",g:"g2",t:"auto",short:"SCA",name:"Dependency vulnerability scan (SCA)",cost:30,wait:0,needs:["deps"],cmd:"govulncheck ./...",what:"Checks the libraries you import against known-vulnerability databases.",keep:"Most of your code is other people's code. This watches it.",skip:"A vulnerable dependency ships silently, until someone else announces it."},
- {id:"unit",g:"g2",t:"auto",short:"Unit tests",name:"Unit tests",cost:95,wait:0,needs:["deps"],cmd:"go test ./... -race -coverprofile=cover.out",what:"The test suite runs the code's logic in isolation, with the race detector on.",keep:"Proves the logic does what the author thinks, on every change, in minutes.",skip:"Correctness rests on the author and reviewers reading code. Regressions return."},
- {id:"cov",g:"g2",t:"auto",short:"Coverage gate",name:"Coverage gate",cost:4,wait:0,needs:["unit"],cmd:"scripts/check-coverage.sh 80",what:"Fails if coverage falls below the floor.",keep:"A smoke alarm for untested new code. Gate on a floor, not on chasing a number.",skip:"New code can arrive with no tests at all."},
+ {id:"lint",g:"g2",t:"auto",short:"Lint",name:"Lint",cost:35,wait:0,needs:["deps"],cmd:"{lint}",what:"Suspicious-code checks that never run the program.",keep:"Fails in seconds and costs almost nothing. Reviewers stop spending attention on what a tool finds free.",skip:"Unchecked errors and common bug patterns reach reviewers, or production."},
+ {id:"sast",g:"g2",t:"auto",short:"SAST",name:"Static security analysis (SAST)",cost:45,wait:0,needs:["checkout"],cmd:"semgrep --config {semgrep} --error",what:"Pattern-matches your own code for injection, unsafe crypto and similar flaws.",keep:"Finds vulnerabilities in code you wrote, which no dependency scanner can.",skip:"Security review depends entirely on humans noticing."},
+ {id:"sca",g:"g2",t:"auto",short:"SCA",name:"Dependency vulnerability scan (SCA)",cost:30,wait:0,needs:["deps"],cmd:"{sca}",what:"Checks the libraries you import against known-vulnerability databases.",keep:"Most of your code is other people's code. This watches it.",skip:"A vulnerable dependency ships silently, until someone else announces it."},
+ {id:"unit",g:"g2",t:"auto",short:"Unit tests",name:"Unit tests",cost:95,wait:0,needs:["deps"],cmd:"{unit}",what:"The test suite runs the code's logic in isolation.",keep:"Proves the logic does what the author thinks, on every change, in minutes.",skip:"Correctness rests on the author and reviewers reading code. Regressions return."},
+ {id:"cov",g:"g2",t:"auto",short:"Coverage gate",name:"Coverage gate",cost:4,wait:0,needs:["unit"],cmd:"{cov}",what:"Fails if coverage falls below the floor.",keep:"A smoke alarm for untested new code. Gate on a floor, not on chasing a number.",skip:"New code can arrive with no tests at all."},
  {id:"dbuild",g:"g3",t:"auto",short:"Build image",name:"Build the container image",cost:110,cc:45,wait:0,needs:["checkout"],cmd:"docker buildx build -t $IMG --load .",what:"Build the image once. Every later step uses these exact bytes.",keep:"Build once and promote the same artifact, so what was tested is what ships.",skip:"There is no artifact. Nothing downstream can run."},
  {id:"iscan",g:"g4",t:"auto",short:"Trivy scan",name:"Trivy: scan the image for CVEs",cost:40,wait:0,needs:["dbuild"],cmd:"trivy image --severity HIGH,CRITICAL --exit-code 1 $IMG",what:"Scans every layer, including the base image and OS packages that no code review ever sees.",keep:"Finds the CVE in the base image you did not write and did not read.",skip:"Known-exploitable libraries in the image ship without anyone being told."},
  {id:"sbom",g:"g4",t:"auto",short:"SBOM",name:"Generate a software bill of materials",cost:15,wait:0,needs:["dbuild"],cmd:"syft $IMG -o spdx-json=sbom.json",what:"A machine-readable inventory of everything inside the image.",keep:"When the next big CVE lands, you answer 'are we affected?' in minutes, not days.",skip:"You find out what is inside by grepping, during the incident."},
- {id:"itest",g:"g5",t:"auto",short:"Integration tests",name:"Integration tests on a throwaway cluster",cost:160,wait:0,needs:["dbuild"],cmd:"kind create cluster && helm install payments ./chart --set image.ref=$IMG --wait && go test ./e2e",what:"Start the real image with its real dependencies in a temporary cluster, test end to end, then destroy it.",keep:"Catches wiring problems that every unit test passes straight through: config, ports, schemas.",skip:"The first time the pieces run together is in a shared or production environment."},
+ {id:"itest",g:"g5",t:"auto",short:"Integration tests",name:"Integration tests on a throwaway cluster",cost:160,wait:0,needs:["dbuild"],cmd:"kind create cluster && helm install payments ./chart --set image.ref=$IMG --wait && {e2e}",what:"Start the real image with its real dependencies in a temporary cluster, test end to end, then destroy it.",keep:"Catches wiring problems that every unit test passes straight through: config, ports, schemas.",skip:"The first time the pieces run together is in a shared or production environment."},
  {id:"contract",g:"g5",t:"auto",short:"Contract tests",name:"API contract tests",cost:50,wait:0,needs:["dbuild"],cmd:"pact-broker can-i-deploy --pacticipant payments --version $SHA",what:"Checks your API still satisfies what other teams' services expect from it.",keep:"Finds a breaking change before the other team's pager does.",skip:"Cross-team breakage appears in someone else's service, with no change on their side."},
  {id:"sd3",g:"g6",t:"human",short:"SD3 review",name:"SD3 review (human gate 1)",cost:0,wait:4,what:"CI is green, so a senior engineer (SD3) reviews. The pipeline pauses until they approve.",keep:"Machines prove the code works. A senior reviewer judges whether it should exist and is built well.",skip:"Merged code has only been judged by machines and the author's peers.",
   g_:"environment: sd3-review   # required reviewers: the SD3 team",j_:"input message: 'SD3 review: approve this build?', submitter: 'sd3-reviewers'",env:"sd3-review",who:"sd3-reviewers",ask:"SD3 review: approve this build?"},
@@ -2457,7 +2465,8 @@ let flSel="iscan",flRun=0,flTab="ci";
 const flOn=function(id){ const x=FLM[id]; return x.t==="fixed"||!!x.on; };
 const flEff=function(id){ const x=FLM[id]; return flOn(id)&&(x.needs||[]).every(flEff); };
 const flUnmet=function(x){ return (x.needs||[]).filter(function(n){ return !flEff(n); }); };
-const flCost=function(x){ return (x.cc!=null&&flEff("cache"))?x.cc:x.cost; };
+const tok=function(t){ const l=LANGS[LANGKEY]; return String(t).replace(/\{(\w+)\}/g,function(m,k){ return l[k]!==undefined?l[k]:m; }); };
+const flCost=function(x){ const b=(x.cc!=null&&flEff("cache"))?x.cc:x.cost; return Math.round(b*((LANGS[LANGKEY].m||{})[x.id]||1)); };
 const flEsc=function(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); };
 const flFmt=function(s){ return s<60?s+"s":Math.floor(s/60)+"m "+(s%60>0?(s%60)+"s":"").trim(); };
 function gTime(g){
@@ -2491,13 +2500,13 @@ function cmdFor(x,tool){
   let c=(tool==="gha"&&x.cmdG)||x.cmd||"";
   if(tool==="gha") c=c.replace("--load","--push");
   if(x.id==="dbuild"&&flEff("cache")) c=c.replace("buildx build","buildx build "+(tool==="gha"?"--cache-from type=gha --cache-to type=gha,mode=max":"--cache-from type=registry,ref=$ECR/payments:buildcache --cache-to type=registry,ref=$ECR/payments:buildcache,mode=max"));
-  return c;
+  return tok(c);
 }
 function snip(x,tool){
-  const o=tool==="gha"?x.g_:x.j_; if(o) return o;
+  const o=tool==="gha"?x.g_:x.j_; if(o) return tok(o);
   const c=cmdFor(x,tool);
   if(tool==="gha") return "- name: "+x.short+"\n  run: "+c;
-  if(x.id==="deps"&&flEff("cache")) return "stage('"+x.short+"') {\n  steps {\n    cache(maxCacheSize: 250, caches: [\n      arbitraryFileCache(path: '.gocache', cacheValidityDecidingFile: 'go.sum')\n    ]) { sh '"+c+"' }\n  }\n}";
+  if(x.id==="deps"&&flEff("cache")) return tok("stage('"+x.short+"') {\n  steps {\n    cache(maxCacheSize: 250, caches: [\n      arbitraryFileCache(path: '.gocache', cacheValidityDecidingFile: 'go.sum')\n    ]) { sh '"+c+"' }\n  }\n}");
   return "stage('"+x.short+"') {\n  steps { sh '"+c+"' }\n}";
 }
 const FL_ECR="123456789012.dkr.ecr.eu-west-1.amazonaws.com";
@@ -2519,6 +2528,7 @@ function genGha(lane){
       if(gate){ y+="      - run: echo \"approved by a member of "+list[0].who+"\"\n"; }
       else {
         if(lane===1) y+="      - uses: actions/checkout@v4\n";
+        if(lane===1&&list.some(function(q){ return ["deps","fmt","lint","sast","sca","unit","cov","itest","contract"].indexOf(q.id)>-1; })) y+="      - uses: "+LANGS[LANGKEY].setupG.split("\n").map(function(l,i){ return i?"      "+l:l; }).join("\n")+"\n";
         list.forEach(function(x){
           if(x.id==="checkout") return;
           const s=snip(x,"gha").split("\n").map(function(l){ return "      "+l; }).join("\n");
@@ -2535,7 +2545,7 @@ function genGha(lane){
   return y;
 }
 function genJenkins(lane){
-  let y=lane===1?"// Jenkinsfile: Multibranch Pipeline, runs for every pull request into main\npipeline {\n  agent { kubernetes { yamlFile 'ci/pod.yaml' } }   // a fresh pod per build\n  options {\n    timestamps()\n    timeout(time: 45, unit: 'MINUTES')\n    disableConcurrentBuilds(abortPrevious: true)\n  }\n  environment {\n    SHA = \"${env.GIT_COMMIT}\"\n    IMG = \"payments:${env.GIT_COMMIT}\"   // stays on this agent, so no pull-request tag is needed\n    ECR = '"+FL_ECR+"'\n  }\n  stages {\n"
+  let y=lane===1?"// Jenkinsfile: Multibranch Pipeline, runs for every pull request into main\npipeline {\n  agent { kubernetes { yamlFile 'ci/pod.yaml' } }   // a fresh pod per build, build container: "+LANGS[LANGKEY].img+"\n  options {\n    timestamps()\n    timeout(time: 45, unit: 'MINUTES')\n    disableConcurrentBuilds(abortPrevious: true)\n  }\n  environment {\n    SHA = \"${env.GIT_COMMIT}\"\n    IMG = \"payments:${env.GIT_COMMIT}\"   // stays on this agent, so no pull-request tag is needed\n    ECR = '"+FL_ECR+"'\n  }\n  stages {\n"
     :"// Jenkinsfile.deploy: a separate job. Its input is a digest, not a branch.\npipeline {\n  agent { kubernetes { yamlFile 'cd/deployer-pod.yaml' } }\n  parameters { string(name: 'DIGEST', description: 'sha256 digest to deploy') }\n  options { disableConcurrentBuilds(); timeout(time: 3, unit: 'DAYS') }\n  environment { ECR = '"+FL_ECR+"' }\n  stages {\n";
   const ind=function(s,n){ const p=new Array(n+1).join(" "); return s.split("\n").map(function(l){ return p+l; }).join("\n"); };
   const one=function(x){
@@ -2570,8 +2580,28 @@ function flDetail(){
    +(g.can?'<div class="pw"><b>'+(g.par?"Runs side by side":"Could run side by side")+'.</b> '+flEsc(g.why)+'</div>':(g.why&&g.lane!==3?'<div class="pw"><b>Runs in order.</b> '+flEsc(g.why)+'</div>':""))
    +'<div class="kp"><b>Keep it on:</b> '+flEsc(x.keep)+'</div>'
    +'<div class="sk"><b>If you skip it:</b> '+flEsc(x.skip||"Not optional. Without it there is no flow to protect.")+'</div>'
-   +'<div class="impl"><b>In '+tool+'</b><pre>'+flEsc(snip(x,TOOL))+'</pre></div>';
+   +'<div class="impl"><b>In '+tool+' ('+flEsc(LANGS[LANGKEY].name)+')</b><pre>'+flEsc(snip(x,TOOL))+'</pre></div>'
+   +'<div class="fl-nav"><button class="btn sm" id="fl-prev"></button><button class="btn sm" id="fl-next"></button></div>';
   document.querySelectorAll("#fl-graph .fl-row").forEach(function(r){ r.setAttribute("aria-current",r.dataset.id===flSel); });
+  const i=FL.indexOf(x), pv=document.getElementById("fl-prev"), nx=document.getElementById("fl-next");
+  pv.disabled=i===0; nx.disabled=i===FL.length-1;
+  pv.textContent=i>0?"\u2039 "+FL[i-1].short:"\u2039"; nx.textContent=i<FL.length-1?FL[i+1].short+" \u203A":"\u203A";
+  const go=function(d){ flSel=FL[i+d].id; flDetail(); flFocusRow(flSel); };
+  pv.onclick=function(){ go(-1); }; nx.onclick=function(){ go(1); };
+}
+function flFocusRow(id){
+  const r=document.querySelector('#fl-graph .fl-row[data-id="'+id+'"]'); if(!r) return;
+  r.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+function flMark(id){
+  document.querySelectorAll("#fl-graph .fl-g.cur").forEach(function(g){ g.classList.remove("cur"); });
+  const r=document.querySelector('#fl-graph .fl-row[data-id="'+id+'"]'); if(r) r.closest(".fl-g").classList.add("cur");
+}
+function flDone(gid){
+  const all=FL.filter(function(q){ return q.g===gid&&flEff(q.id); });
+  if(all.every(function(q){ const r=document.querySelector('#fl-graph .fl-row[data-id="'+q.id+'"]'); return r&&r.dataset.state==="go"; })){
+    const r=document.querySelector('#fl-graph .fl-row[data-id="'+all[0].id+'"]'); if(r) r.closest(".fl-g").classList.add("done");
+  }
 }
 function flPaint(){
   flRun++;
@@ -2631,7 +2661,7 @@ function flPaint(){
   document.getElementById("fl-file-lede").textContent="Generated from the steps you left on. Steps with a blue bar become "+(TOOL==="gha"?"jobs that share the same needs, so they run side by side.":"stages inside a parallel { } block.")+" Showing "+nm+".";
   document.getElementById("fl-code").textContent=flFile();
   document.getElementById("fl-tab-ci").setAttribute("aria-pressed",flTab==="ci"); document.getElementById("fl-tab-cd").setAttribute("aria-pressed",flTab==="cd");
-  if(!document.getElementById("fl-con").children.length) flw("out","Click a situation below the pipeline to run it through the steps you left on.");
+  document.getElementById("fl-con").innerHTML=""; flw("out","Click a situation below the pipeline to run it through the steps you left on.");
   if(keep){ const t=keep.pid?document.getElementById(keep.pid):document.querySelector('#fl-graph .fl-row[data-id="'+keep.id+'"] '+(keep.input?"input":".nm")); if(t&&!t.disabled) t.focus(); }
 }
 const flSleep=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
@@ -2650,10 +2680,10 @@ async function playScn(s){
   }
   let t=0;
   for(const x of FL.filter(function(y){ return flEff(y.id); })){
-    flSet(x.id,"motion"); flSel=x.id; flDetail(); await flSleep(170); if(my!==flRun) return;
+    flSet(x.id,"motion"); flSel=x.id; flDetail(); flMark(x.id); flFocusRow(x.id); await flSleep(260); if(my!==flRun) return;
     if(res.at===x.id&&res.k==="caught"){ flSet(x.id,"stop"); flw("err","stopped at: "+x.name); flw("note",s.msg); flw("out","Nothing after this step ran. Nothing reached production."); return; }
     if(res.at===x.id&&res.k==="maybe"){ flSet(x.id,"wait"); flw("warn","a reviewer may notice this at: "+x.name); flw("note",scnText(s,res)); return; }
-    flSet(x.id,"go"); t+=flCost(x); flw(x.t==="human"?"ok":"out",(x.t==="human"?"approved: ":x.cost?"passed: ":"")+x.name);
+    flSet(x.id,"go"); flDone(x.g); t+=flCost(x); flw(x.t==="human"?"ok":"out",(x.t==="human"?"approved: ":x.cost?"passed: ":"")+x.name);
   }
   const g=FL.filter(function(x){ return x.t==="human"&&flEff(x.id); }).length;
   if(res.k==="pass") flw("ok","Live in production. "+g+" human gate"+(g===1?"":"s")+".");
