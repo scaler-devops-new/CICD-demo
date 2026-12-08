@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CI/CD Control Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
     *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -68,12 +70,12 @@
   .node[data-state=skip]{opacity:.38}
   .node[aria-current=true]{box-shadow:inset 0 0 0 1px var(--rail)}
   .node .lamp{width:11px;height:11px;border-radius:50%;background:var(--rail);flex:none}
-  .node[data-state=motion] .lamp{background:var(--motion);animation:pulse 1s ease-in-out infinite}
+  .node[data-state=motion] .lamp{background:var(--motion);}
   .node[data-state=go] .lamp{background:var(--go)}
-  .node[data-state=wait] .lamp{background:var(--wait);animation:pulse 1.4s ease-in-out infinite}
+  .node[data-state=wait] .lamp{background:var(--wait);}
   .node[data-state=stop] .lamp{background:var(--stop)}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
-  @media(prefers-reduced-motion:reduce){.node .lamp{animation:none!important}}
+  
+  @media(prefers-reduced-motion:reduce){.node .lamp{}}
 
   .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1px;background:var(--rail-soft);border-top:1px solid var(--rail-soft)}
   @media(max-width:860px){.split{grid-template-columns:1fr}}
@@ -180,12 +182,12 @@
   .step.placed{cursor:grab}
   .zones{background:var(--ink2);padding:14px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   @media(max-width:700px){.zones{grid-template-columns:1fr}}
-  .zone{border:1px dashed var(--rail);border-radius:3px;padding:10px;min-height:220px;background:var(--ink);transition:border-color .15s,background .15s}
+  .zone{border:1px dashed var(--rail);border-radius:3px;padding:10px;min-height:220px;background:var(--ink);}
   .zone.over{border-color:var(--motion);background:var(--t-over)}
   /* while a drag is in flight, make both targets obvious */
   body.dragging .zone{border-color:var(--muted);background:var(--t-over)}
   body.dragging{cursor:grabbing}
-  @media(prefers-reduced-motion:reduce){.zone{transition:none}}
+  @media(prefers-reduced-motion:reduce){.zone{}}
   .zone h4{margin:0 0 2px;font-size:14px}
   .zone .zsub{font-family:var(--mono);font-size:11px;color:var(--dim);margin-bottom:10px}
   .zone .zlist{display:flex;flex-direction:column;gap:5px;min-height:40px}
@@ -225,10 +227,10 @@
   .strat-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
   .traffic{border:1px solid var(--rail-soft);border-radius:4px;background:var(--ink2);padding:16px}
   .bar{height:30px;display:flex;border-radius:3px;overflow:hidden;border:1px solid var(--rail-soft);background:var(--ink)}
-  .bar i{display:block;transition:width .6s cubic-bezier(.4,0,.2,1);height:100%}
-  @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+  .bar i{display:block;height:100%}
+  @media(prefers-reduced-motion:reduce){.bar i{}}
   .bar i.old{background:var(--rail)} .bar i.new{background:var(--go)}
-  .bar i.gap{background:repeating-linear-gradient(45deg,var(--t-stop),var(--t-stop) 6px,var(--ink) 6px,var(--ink) 12px)}
+  .bar i.gap{background:var(--t-stop2)}
   .bar-key{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:9px}
   .ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
   .ledger div{border:1px solid var(--rail-soft);border-radius:3px;padding:10px;background:var(--ink)}
@@ -262,10 +264,10 @@ body[data-theme=jenkins]{color-scheme:light;--bar:#fff;--ink:#f4f5f6;--ink2:#fff
  --paper:#1d2227;--muted:#47525d;--dim:#66717c;--go:#2b8a3e;--motion:#0b6aa2;--motion-h:#095a8a;--wait:#a66300;--stop:#c8352a;
  --on-motion:#fff;--t-run:#e6f1f8;--t-wait:#fdf3dc;--t-stop:#fbe9e7;--t-go:#e5f4e7;--t-stop2:#f8d7d3;--t-wait2:#fbe8bd;--t-over:#e6f1f8;--term:#fafbfc;
  --r:3px;--sans:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
-body{transition:background .25s,color .25s}
+body{}
 .appbar{background:var(--bar);border-bottom:1px solid var(--rail-soft)}
 .appbar .in{max-width:1140px;margin:0 auto;padding:11px 20px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-.logo{width:26px;height:26px;border-radius:var(--r);display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--motion);color:var(--on-motion)}
+.logo{width:26px;height:26px;border-radius:var(--r);display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--motion);color:var(--on-motion)}
 body[data-theme=jenkins] .logo{border-radius:50%}
 .brand{font-weight:600}.crumbs{flex:1;color:var(--muted);font-size:14px;min-width:160px}
 .pick{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
@@ -299,7 +301,7 @@ header.mast p{max-width:70ch}
 .tcard:hover{border-color:var(--rail)}.tcard:focus-visible{outline:3px solid var(--motion);outline-offset:2px}
 .tcard[aria-checked=true]{border-color:var(--motion);box-shadow:0 0 0 3px color-mix(in srgb,var(--motion) 25%,transparent)}
 .tcard b{display:flex;align-items:center;gap:10px;font-size:18px;margin-bottom:4px}
-.tcard .lg{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--motion);color:var(--on-motion)}
+.tcard .lg{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-weight:600;font-size:14px;background:var(--motion);color:var(--on-motion)}
 .tcard.j .lg{border-radius:50%}
 .tcard span{color:var(--muted);font-size:14px}
 .tcard em{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--motion)}
@@ -308,7 +310,7 @@ body[data-theme=jenkins] .jcd{display:flex}
 .tcmp{display:grid;grid-template-columns:minmax(120px,1fr) 2fr 2fr;border:1px solid var(--rail-soft);border-radius:var(--r);overflow:hidden;margin-bottom:26px;font-size:13.5px;background:var(--ink2)}
 .tcmp>div{padding:9px 12px;border-bottom:1px solid var(--rail-soft);color:var(--muted)}
 .tcmp>div:nth-child(3n+1){color:var(--paper);font-weight:600}
-.tcmp .h{font-weight:700;color:var(--paper);background:var(--ink3)}
+.tcmp .h{font-weight:600;color:var(--paper);background:var(--ink3)}
 .tcmp .act{color:var(--paper);background:color-mix(in srgb,var(--motion) 9%,transparent)}
 @media(max-width:700px){.tcmp{grid-template-columns:1fr 1fr}.tcmp>div:nth-child(3n+1){grid-column:1/-1;background:var(--ink3)}}
 .fl-presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;font-size:13px;color:var(--muted)}
@@ -338,12 +340,12 @@ body[data-theme=jenkins] .jcd{display:flex}
 .fl-row .tag{font:10.5px var(--mono);color:var(--dim);white-space:nowrap}.fl-row .tag.human{color:var(--wait)}.fl-row .tag.warn{color:var(--stop)}
 .sw{position:relative;width:30px;height:18px;flex:none}
 .sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
-.sw i{position:absolute;inset:0;border-radius:99px;background:var(--rail);transition:background .15s}
-.sw i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--rail);}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;}
 .sw input:checked+i{background:var(--go)}.sw input:checked+i::after{transform:translateX(12px)}
 .sw input:focus-visible+i{outline:2px solid var(--motion);outline-offset:2px}
 .sw input:disabled{cursor:not-allowed}.sw.lock{opacity:.35}
-@media(prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.sw i,.sw i::after{}}
 #fl-detail h3{margin:0 0 2px;font-size:17px}
 #fl-detail .meta{font:12px var(--mono);color:var(--dim);margin-bottom:10px}
 #fl-detail p{margin:0 0 10px;font-size:14.5px}
@@ -358,11 +360,11 @@ body[data-theme=jenkins] .jcd{display:flex}
 .mx:hover{border-color:var(--rail)}.mx:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
 .mx[data-k=pass],.mx[data-k=caught]{border-left-color:var(--go)}.mx[data-k=maybe],.mx[data-k=logged]{border-left-color:var(--wait)}.mx[data-k=escapes]{border-left-color:var(--stop)}
 .mx small{grid-column:1/-1;color:var(--muted);font-size:13px;line-height:1.45}
-.pl{font:600 12px var(--mono);padding:3px 9px;border-radius:99px;white-space:nowrap;align-self:start}
+.pl{font:500 12px var(--mono);padding:3px 9px;border-radius:var(--r);white-space:nowrap;align-self:start}
 .pl.go{background:var(--t-go);color:var(--go)}.pl.wait{background:var(--t-wait2);color:var(--wait)}.pl.stop{background:var(--t-stop2);color:var(--stop)}
 .fl-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .fl-tabs .grow{flex:1}.fl-tabs button[aria-pressed=true]{border-color:var(--motion);color:var(--motion)}
-.jcd .btn[aria-pressed=true]{border-color:var(--motion);color:var(--motion);font-weight:700}
+.jcd .btn[aria-pressed=true]{border-color:var(--motion);color:var(--motion);font-weight:600}
 .jcd .btn[aria-pressed=true]::before{content:"\2713  "}
 .fl-g.cur{border-color:var(--motion);box-shadow:0 0 0 2px color-mix(in srgb,var(--motion) 30%,transparent)}
 .fl-g.done{border-color:var(--go)}.fl-g.done .gn{background:var(--go);color:var(--on-motion)}
@@ -372,22 +374,72 @@ body[data-theme=jenkins] .jcd{display:flex}
 .pick select{font:600 14px var(--sans);padding:7px 10px;border:1px solid var(--rail);border-radius:var(--r);background:var(--ink2);color:var(--paper)}
 .pick select:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
 .btn.sm{padding:6px 12px;font-size:13px}
+/* ===== design pass: type, colour roles, one button system, no motion ===== */
+body[data-theme=gha]{--bar:#010409;--ink:#0d1117;--ink2:#151b23;--ink3:#212830;--rail:#3d444d;--rail-soft:#30363d;
+ --paper:#f0f6fc;--muted:#9198a1;--dim:#848d97;--go:#3fb950;--motion:#4493f8;--motion-h:#6cb6ff;--wait:#d29922;--stop:#f85149;--on-motion:#0d1117;
+ --t-run:rgba(56,139,253,.15);--t-wait:rgba(187,128,9,.15);--t-stop:rgba(248,81,73,.12);--t-go:rgba(46,160,67,.15);
+ --t-stop2:rgba(248,81,73,.24);--t-wait2:rgba(187,128,9,.28);--t-over:rgba(56,139,253,.15);--term:#010409}
+body[data-theme=jenkins]{--bar:#fff;--ink:#f6f7f8;--ink2:#fff;--ink3:#eef0f2;--rail:#c3c9cf;--rail-soft:#e0e4e8;
+ --paper:#1b1f23;--muted:#4c5660;--dim:#68737e;--go:#1a7f37;--motion:#0b6aa2;--motion-h:#095a8a;--wait:#9a6700;--stop:#cf222e;--on-motion:#fff;
+ --t-run:rgba(11,106,162,.1);--t-wait:rgba(154,103,0,.12);--t-stop:rgba(207,34,46,.08);--t-go:rgba(26,127,55,.1);
+ --t-stop2:rgba(207,34,46,.18);--t-wait2:rgba(154,103,0,.2);--t-over:rgba(11,106,162,.1);--term:#fff}
+body[data-theme]{--sans:"Schibsted Grotesk",system-ui,"Segoe UI",Helvetica,Arial,sans-serif;--mono:"Red Hat Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{font-size:15px;line-height:1.55;font-weight:400}
+b,strong{font-weight:600}
+*,*::before,*::after{transition:none!important;animation:none!important}
+/* header: one native app bar, then a quiet title row */
+.wrap{padding-top:0}
+.titlebar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding:16px 0 12px}
+.titlebar .pt{font-size:15px;font-weight:600}
+.strip,header.mast{display:none}
+.stack-note{margin:0 0 22px;font-size:13.5px;color:var(--muted);max-width:72ch}
+.crumbs{font-size:13.5px}.brand{font-weight:600}
+.pick{font-size:13px;gap:8px}
+.pick select,.switch button{font-weight:500}
+.logo{font-weight:600}
+/* headings and copy */
+h2.sec{font-size:17px;font-weight:600;letter-spacing:0;margin:34px 0 6px}
+h2.sec:first-child{margin-top:0}
+.lede{font-size:14.5px;color:var(--muted);max-width:70ch;margin:0 0 18px}
+.rail button{font-weight:500}.rail .n{font-weight:400}
+/* one button system */
+button.btn,.btn{appearance:none;font:500 13.5px/1 var(--sans);min-height:32px;padding:0 14px;border:1px solid var(--rail);border-radius:var(--r);background:var(--ink2);color:var(--paper);cursor:pointer}
+button.btn.sm,.btn.sm{min-height:28px;padding:0 10px;font-size:13px}
+button.btn:hover:not(:disabled){border-color:var(--motion);color:var(--paper)}
+button.btn:disabled{opacity:.4;cursor:not-allowed}
+button.btn:focus-visible,.tcard:focus-visible,.mx:focus-visible{outline:2px solid var(--motion);outline-offset:2px}
+button.btn.primary{background:var(--motion);border-color:var(--motion);color:var(--on-motion);font-weight:600}
+button.btn.primary:hover:not(:disabled){background:var(--motion-h);border-color:var(--motion-h);color:var(--on-motion)}
+body[data-theme=gha] button.btn.primary{background:#238636;border-color:#2ea043;color:#fff}
+body[data-theme=gha] button.btn.primary:hover:not(:disabled){background:#2ea043;border-color:#2ea043;color:#fff}
+button.btn.go{background:var(--go);border-color:var(--go);color:var(--on-motion);font-weight:600}
+button.btn.stop{background:var(--stop);border-color:var(--stop);color:#fff;font-weight:600}
+.btn[aria-pressed=true]{border-color:var(--motion);color:var(--motion)}
+/* status: static indicators, rectangular tags */
+.node[data-state=motion] .lamp,.fl-row[data-state=motion] .lamp{box-shadow:0 0 0 3px var(--t-run)}
+.node[data-state=wait] .lamp,.fl-row[data-state=wait] .lamp{box-shadow:0 0 0 3px var(--t-wait2)}
+.bar i.gap{background:var(--t-stop2)}
+.pl{border-radius:var(--r);font-weight:500}
+.fl-g .gn{border-radius:var(--r)}
+.tcard[aria-checked=true]{box-shadow:none;outline:1px solid var(--motion);outline-offset:-3px}
+.fl-g.cur{box-shadow:none;outline:2px solid var(--motion);outline-offset:-1px}
+.step.ghost{box-shadow:none;border:1px solid var(--motion)}
+.console,.fl-code,#fl-con{border:1px solid var(--rail-soft)}
+/* footer and pager */
+.pager{border-top:0;margin-top:28px;padding-top:0}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:20px;padding:14px 0 28px;border-top:1px solid var(--rail-soft);font-size:12.5px;color:var(--dim)}
 </style></head>
 <body data-theme="gha">
 <div class="appbar"><div class="in">
   <span class="logo" id="logo">A</span><span class="brand" id="brand"></span><span class="crumbs" id="crumbs"></span>
+  <div class="pick">Language <select id="lang-sel" aria-label="Application language"><option value="go" selected>Go</option><option value="python">Python</option><option value="java">Java</option><option value="node">Node.js</option><option value="rust">Rust</option><option value="ruby">Ruby</option><option value="dotnet">.NET (C#)</option></select></div>
   <div class="pick">Show it as <div class="switch" role="group" aria-label="Choose a CI/CD tool">
     <button id="t-gha" aria-pressed="true">GitHub Actions</button><button id="t-jenkins" aria-pressed="false">Jenkins</button></div></div>
 </div></div>
 <div class="wrap">
-  <header class="mast"><h1>CI/CD Control Room</h1>
-  <p>Two separate machines, not one, and two human gates. Integration proves a pull request and hands over an artifact. Delivery takes that artifact to users. Work through the eight steps in order. Start with the tool and the protection rules, because the pipeline depends on them.</p></header>
-  <div class="strip">
-    <div class="lamp-key"><span><i class="dot idle"></i>idle</span><span><i class="dot motion"></i>running</span><span><i class="dot go"></i>passed</span><span><i class="dot wait"></i>waiting on a human</span><span><i class="dot stop"></i>failed</span></div>
-    <p class="stack-note" id="stack-note"></p>
-  </div>
+  <div class="titlebar"><span class="pt">CI/CD Control Room</span><div class="lamp-key"><span><i class="dot idle"></i>idle</span><span><i class="dot motion"></i>running</span><span><i class="dot go"></i>passed</span><span><i class="dot wait"></i>waiting on a human</span><span><i class="dot stop"></i>failed</span></div></div>
   <div class="rail" id="rail" role="tablist" aria-label="Steps"></div>
-<section class="view" id="view-prot" role="tabpanel"><div class="guide"><span class="s">Step 1 of 8</span><span><b>Do this: pick GitHub Actions or Jenkins, then switch protection rules on and off.</b></span><span>Next: design the pipeline on top of it.</span></div>
+<section class="view" id="view-prot" role="tabpanel">
     
     <h2 class="sec">1. Choose the tool your pipeline runs on</h2>
     <p class="lede">Everything after this depends on it: where the pipeline file lives, how parallel steps and approvals are written, and how bypass is controlled. The whole page, including the look, switches with your choice.</p>
@@ -396,6 +448,7 @@ body[data-theme=jenkins] .jcd{display:flex}
       <button class="tcard j" role="radio" data-tool="jenkins" aria-checked="false"><b><span class="lg">J</span>Jenkins</b><span>Pipelines are a Jenkinsfile, run by a controller you operate on agents you control, often one Kubernetes pod per build. Maximum flexibility, plus plugins to maintain.</span><em>Best for an existing build estate, custom agents, or on-prem and air-gapped needs.</em></button>
     </div>
     <div class="jcd"><span>With Jenkins, delivery runs in:</span><button class="btn sm" id="jcd-jenkins" aria-pressed="true">Jenkins deploy job</button><button class="btn sm" id="jcd-argo" aria-pressed="false">Argo CD (GitOps)</button></div>
+    <p class="stack-note" id="stack-note"></p>
     <div class="tcmp" id="tcmp"></div>
 
     <h2 class="sec">2. Protect main before any pipeline exists</h2>
@@ -420,8 +473,8 @@ body[data-theme=jenkins] .jcd{display:flex}
       <div class="box"><span class="tag">bypass, but never silent</span><h4>A small group, and a log</h4><p>Emergencies are real, so a named group may bypass. What makes that safe is not trusting them but recording every use and reviewing the record.</p></div>
     </div>
   </section>
-<section class="view" id="view-flow" role="tabpanel"><div class="guide"><span class="s">Step 2 of 8</span><span><b>Do this: switch steps off, turn parallel on and off, and click a risk to watch it travel.</b></span><span>Next: run CI step by step.</span></div>
-  <h2 class="sec">Design your pipeline</h2>
+<section class="view" id="view-flow" role="tabpanel">
+  
   <p class="lede">Built on the tool and protection rules you chose in step 1. A pull request starts CI. Steps with a blue bar run <b>side by side</b>, so only the slowest one sets the time. After CI passes, SD3 signs off and the artifact gets its digest. That starts CD, where stakeholders approve before anything merges into main and goes live. Switch any step off to see what you stop catching.</p>
   <div class="fl-lang" id="fl-lang"></div>
   <div class="fl-presets"><span>Start from:</span>
@@ -440,7 +493,7 @@ body[data-theme=jenkins] .jcd{display:flex}
   <div class="fl-tabs"><button class="btn sm" id="fl-tab-ci" aria-pressed="true">CI file</button><button class="btn sm" id="fl-tab-cd" aria-pressed="false">CD file</button><span class="grow"></span><button class="btn sm" id="fl-copy">Copy</button></div>
   <pre class="fl-code" id="fl-code" tabindex="0"></pre>
 </section>
-<section class="view" id="view-ci" role="tabpanel"><div class="guide"><span class="s">Step 3 of 8</span><span><b>Do this: pick what starts CI, run it, and approve the SD3 gate.</b></span><span>Next: CD in detail.</span></div>
+<section class="view" id="view-ci" role="tabpanel">
     <h2 class="sec">What starts continuous integration</h2>
     <p class="lede" id="ci-lede"></p>
     <div class="evt-row" id="ci-evt"></div>
@@ -462,7 +515,7 @@ body[data-theme=jenkins] .jcd{display:flex}
       <div class="box"><span class="tag">definition</span><h4>Continuous deployment</h4><p>No approval. Passing the gates is the decision. You earn this with small changes, real monitoring and fast rollback, which is why most teams deliberately stop at delivery.</p></div>
     </div>
   </section>
-<section class="view" id="view-cd" role="tabpanel"><div class="guide"><span class="s">Step 4 of 8</span><span><b>Do this: choose a delivery trigger, run it, and approve as a stakeholder.</b></span><span>Next: how new versions replace old ones.</span></div>
+<section class="view" id="view-cd" role="tabpanel">
     <h2 class="sec">What starts continuous delivery</h2>
     <p class="lede" id="cd-lede"></p>
     <div class="evt-row" id="cd-evt"></div>
@@ -478,7 +531,7 @@ body[data-theme=jenkins] .jcd{display:flex}
       <p>Independent systems mean you can redeploy yesterday's artifact without rebuilding it, roll back without reverting code, deploy the same digest to a new region without touching CI, and let a failing CI run block merges without taking production with it. If your only way to deploy is to push a commit, you do not have delivery, you have a build script with side effects.</p>
     </div>
   </section>
-<section class="view" id="view-ship" role="tabpanel"><div class="guide"><span class="s">Step 5 of 8</span><span><b>Do this: promote one step, rebuild per environment, then pick a strategy.</b></span><span>Next: assemble a pipeline yourself.</span></div>
+<section class="view" id="view-ship" role="tabpanel">
     <h2 class="sec">One artifact, many environments</h2>
     <p class="lede">The image built from a commit is built once. Promoting it changes configuration, never code. If staging and production run different binaries, staging proved nothing.</p>
     <div class="ctrls" style="margin-bottom:14px">
@@ -503,8 +556,8 @@ body[data-theme=jenkins] .jcd{display:flex}
       <p id="strat-note" style="font-size:14px;color:var(--muted);margin:16px 0 0"></p>
     </div>
   </section>
-<section class="view" id="view-bld" role="tabpanel"><div class="guide"><span class="s">Step 6 of 8</span><span><b>Do this: load the sensible default, move steps around, then check it.</b></span><span>Next: the full config files.</span></div>
-    <h2 class="sec">Assemble your own pipeline</h2>
+<section class="view" id="view-bld" role="tabpanel">
+    
     <p class="lede">Search the catalogue, drag steps into the integration job or the delivery job, and order them. Then check it. You are not being graded against one correct answer: the report tells you what your ordering would actually cost you, which steps cannot run where you put them, and which belong on the other side of the handoff. Three steps in the catalogue are traps.</p>
     <div class="bld">
       <div class="palette">
@@ -535,14 +588,14 @@ body[data-theme=jenkins] .jcd{display:flex}
     <div class="findings" id="findings"></div>
     <div class="console" id="bld-console" style="margin-top:14px;height:300px;border:1px solid var(--rail-soft);border-radius:3px"><span class="l hdr">// build a pipeline, then press Run what I built</span></div>
   </section>
-<section class="view" id="view-yaml" role="tabpanel"><div class="guide"><span class="s">Step 7 of 8</span><span><b>Do this: toggle options on the left and watch the files rewrite.</b></span><span>Next: test yourself.</span></div>
+<section class="view" id="view-yaml" role="tabpanel">
     <h2 class="sec">Two files, not one</h2>
     <p class="lede" id="yaml-lede"></p>
     <div class="build">
       <div class="opts">
         <h4>Project</h4>
         <label class="field" style="margin-bottom:8px">Language
-          <select id="o-lang"><option value="go" selected>Go</option><option value="node">Node</option><option value="python">Python</option></select>
+          <select id="o-lang"><option value="go" selected>Go</option><option value="python">Python</option><option value="java">Java</option><option value="node">Node.js</option><option value="rust">Rust</option><option value="ruby">Ruby</option><option value="dotnet">.NET (C#)</option></select>
         </label>
         <label class="field">Runner
           <select id="o-runner"><option value="hosted">GitHub hosted</option><option value="arc" selected>self hosted, ARC on EKS</option></select>
@@ -573,8 +626,8 @@ body[data-theme=jenkins] .jcd{display:flex}
       </div>
     </div>
   </section>
-<section class="view" id="view-quiz" role="tabpanel"><div class="guide"><span class="s">Step 8 of 8</span><span><b>Answer each question to see the reasoning.</b></span><span>You are done.</span></div>
-    <h2 class="sec">Check yourself</h2>
+<section class="view" id="view-quiz" role="tabpanel">
+    
     <p class="lede">Fourteen questions on the things people get wrong in interviews and in incidents. One attempt each, then the reasoning.</p>
     <div id="quiz"></div>
     <div class="score" id="score">0 of 14 answered</div>
@@ -583,12 +636,74 @@ body[data-theme=jenkins] .jcd{display:flex}
 
 
   <div class="pager"><button class="btn" id="pg-back">Back</button><button class="btn primary" id="pg-next">Next</button></div>
-  <footer>Built as a teaching aid. Every command, rule and gate on this board maps to something you can run for real.</footer>
+  <footer class="foot"><span>CI/CD Control Room</span><span id="foot-ctx"></span></footer>
 </div>
 <script>
 "use strict";
 let TOOL = "gha";
 let JCD = "jenkins";
+let LANGKEY = "go";
+const LANGS = {
+  go:{ name:"Go", img:"golang:1.23", base:"gcr.io/distroless/static", setupG:"actions/setup-go@v5\n  with:\n    go-version: '1.23'",
+    deps:"go mod download", fmt:"test -z \"$(gofmt -l .)\"", fmtTool:"gofmt", lint:"golangci-lint run ./...", semgrep:"p/golang", sca:"govulncheck ./...",
+    unit:"go test ./... -race -coverprofile=cover.out", cov:"scripts/check-coverage.sh 80", e2e:"go test ./e2e", cover:"cover.out", lock:"go.sum",
+    cachePath:"~/go/pkg/mod", jpath:".gocache", build:"go build -trimpath -o /out/app ./cmd/api", m:{},
+    note:"Fast builds and a built-in race detector. The module cache is small, so caches help but do not transform anything." },
+  python:{ name:"Python", img:"python:3.12", base:"python:3.12-slim", setupG:"actions/setup-python@v5\n  with:\n    python-version: '3.12'",
+    deps:"pip install -r requirements.txt", fmt:"black --check .", fmtTool:"black", lint:"ruff check .", semgrep:"p/python", sca:"pip-audit -r requirements.txt",
+    unit:"pytest -q --cov=app --cov-report=xml", cov:"coverage report --fail-under=80", e2e:"pytest tests/e2e", cover:"coverage.xml", lock:"requirements.txt",
+    cachePath:"~/.cache/pip", jpath:".pip-cache", build:"pip install --no-cache-dir -r requirements.txt --target /out", m:{deps:1.4,lint:0.5,unit:1.3,dbuild:0.6},
+    note:"No compile step, so dependency installs and test runtime dominate. Pin versions in a lock file and run tests in parallel with pytest-xdist." },
+  java:{ name:"Java", img:"maven:3.9-eclipse-temurin-21", base:"eclipse-temurin:21-jre", setupG:"actions/setup-java@v4\n  with:\n    distribution: temurin\n    java-version: '21'",
+    deps:"mvn -B dependency:go-offline", fmt:"mvn -B spotless:check", fmtTool:"spotless", lint:"mvn -B checkstyle:check", semgrep:"p/java", sca:"mvn -B org.owasp:dependency-check-maven:check",
+    unit:"mvn -B test", cov:"mvn -B jacoco:check", e2e:"mvn -B verify -Pe2e", cover:"target/site/jacoco/jacoco.xml", lock:"pom.xml",
+    cachePath:"~/.m2/repository", jpath:".m2repo", build:"mvn -B -DskipTests package", m:{deps:2.2,lint:1.5,unit:1.8,dbuild:1.5},
+    note:"Maven downloads and JVM start-up are slow, so caches pay off the most here. Use the Maven wrapper so everyone builds with the same version." },
+  node:{ name:"Node.js", img:"node:22", base:"node:22-slim", setupG:"actions/setup-node@v4\n  with:\n    node-version: '22'",
+    deps:"npm ci", fmt:"npx prettier --check .", fmtTool:"prettier", lint:"npx eslint . --max-warnings 0", semgrep:"p/javascript", sca:"npm audit --audit-level=high",
+    unit:"npm test -- --coverage", cov:"npm run coverage:check", e2e:"npm run test:e2e", cover:"coverage/lcov.info", lock:"package-lock.json",
+    cachePath:"~/.npm", jpath:".npm-cache", build:"npm ci && npm run build", m:{deps:1.6,lint:0.9,unit:1,dbuild:0.8},
+    note:"Use npm ci for reproducible installs, and cache the npm download cache rather than node_modules." },
+  rust:{ name:"Rust", img:"rust:1.82", base:"gcr.io/distroless/cc", setupG:"dtolnay/rust-toolchain@stable",
+    deps:"cargo fetch --locked", fmt:"cargo fmt --check", fmtTool:"rustfmt", lint:"cargo clippy --all-targets -- -D warnings", semgrep:"auto", sca:"cargo audit",
+    unit:"cargo test --locked --all-features", cov:"cargo llvm-cov --fail-under-lines 80", e2e:"cargo test --test e2e", cover:"lcov.info", lock:"Cargo.lock",
+    cachePath:"~/.cargo/registry", jpath:".cargo-cache", build:"cargo build --release --locked", m:{deps:1,lint:2.4,unit:1.9,dbuild:3},
+    note:"Compile time dominates everything, so caching build output matters more here than in any other language." },
+  ruby:{ name:"Ruby", img:"ruby:3.3", base:"ruby:3.3-slim", setupG:"ruby/setup-ruby@v1\n  with:\n    ruby-version: '3.3'\n    bundler-cache: true",
+    deps:"bundle install --jobs 4", fmt:"bundle exec rubocop --only Layout", fmtTool:"rubocop", lint:"bundle exec rubocop", semgrep:"p/ruby", sca:"bundle exec bundle-audit check --update",
+    unit:"bundle exec rspec", cov:"scripts/check-coverage.sh 80", e2e:"bundle exec rspec spec/e2e", cover:"coverage/.resultset.json", lock:"Gemfile.lock",
+    cachePath:"vendor/bundle", jpath:"vendor/bundle", build:"bundle install --deployment --without development test", m:{deps:1.5,lint:1.2,unit:1.5,dbuild:0.7},
+    note:"Gems with native extensions are slow to install, so cache vendor/bundle keyed on Gemfile.lock." },
+  dotnet:{ name:".NET (C#)", img:"mcr.microsoft.com/dotnet/sdk:8.0", base:"mcr.microsoft.com/dotnet/aspnet:8.0", setupG:"actions/setup-dotnet@v4\n  with:\n    dotnet-version: '8.0.x'",
+    deps:"dotnet restore", fmt:"dotnet format --verify-no-changes", fmtTool:"dotnet-format", lint:"dotnet build -warnaserror --no-restore", semgrep:"p/csharp", sca:"dotnet list package --vulnerable --include-transitive",
+    unit:"dotnet test --no-build -c Release", cov:"scripts/check-coverage.sh 80", e2e:"dotnet test e2e/", cover:"coverage.cobertura.xml", lock:"packages.lock.json",
+    cachePath:"~/.nuget/packages", jpath:".nuget-cache", build:"dotnet publish -c Release -o /out", m:{deps:1,lint:1.2,unit:1.2,dbuild:1.1},
+    note:"Restore is quick with a warm NuGet cache. Turn on lock files so restores are reproducible." }
+};
+function langSub(s){
+  if(LANGKEY==="go"||typeof s!=="string") return s;
+  const l=LANGS[LANGKEY];
+  return s
+    .replace(/test -z "?\$\(gofmt -l \.\)"?/g,function(){ return l.fmt; })
+    .replace(/golangci-lint run \.\/\.\.\./g,function(){ return l.lint; })
+    .replace(/go test \.\/\.\.\. -race -coverprofile=cover\.out/g,function(){ return l.unit; })
+    .replace(/go test \.\/\.\.\. -race/g,function(){ return l.unit; })
+    .replace(/go test \.\/e2e -tags=integration/g,function(){ return l.e2e; })
+    .replace(/go test \.\/e2e/g,function(){ return l.e2e; })
+    .replace(/go mod download/g,function(){ return l.deps; })
+    .replace(/govulncheck \.\/\.\.\./g,function(){ return l.sca; })
+    .replace(/p\/golang/g,function(){ return l.semgrep; })
+    .replace(/go\.sum/g,function(){ return l.lock; })
+    .replace(/cover\.out/g,function(){ return l.cover; })
+    .replace(/gofmt\.+/g,function(m){ return (l.fmtTool+"................").slice(0,Math.max(m.length,l.fmtTool.length)); })
+    .replace(/RUN go build[^"]*?\.\/cmd\/api/g,function(){ return "RUN "+l.build; });
+}
+function langDeep(v){
+  if(typeof v==="string") return langSub(v);
+  if(Array.isArray(v)) return v.map(langDeep);
+  return v;
+}
+
 
 const SHA = "9f2c1ab";
 const DIGEST = "sha256:7c4e1f0a...a91";
@@ -978,7 +1093,8 @@ const CD_ALT = {
 };
 
 /* resolve a stage field against the engine selected for that side */
-function sv(stage, key, side){
+function sv(stage, key, side){ return langDeep(sv_(stage, key, side)); }
+function sv_(stage, key, side){
   const alt = (side === "ci" ? CI_ALT : CD_ALT)[ENGINE[side]];
   if(alt && alt[stage.id] && alt[stage.id][key] !== undefined) return alt[stage.id][key];
   return stage[key];
@@ -1131,7 +1247,7 @@ function makeBoard(opts){
     const s = stages[i];
     const broken = selFail.value === s.id;
     const lines = (broken && sv(s,"fail",side)) ? sv(s,"fail",side) : sv(s,"logs",side);
-    nodeAt(i).dataset.state = "motion"; detail(i);
+    nodeAt(i).dataset.state = "motion"; detail(i); nodeAt(i).scrollIntoView({block:"nearest", behavior:"auto"});
     $("k5").textContent = "running: "+sv(s,"name",side);
     write("hdr","// "+String(i+1).padStart(2,"0")+" "+sv(s,"name",side)+"  ["+sv(s,"runs",side)+"]");
 
@@ -1899,17 +2015,15 @@ paintAll();
 /* =======================================================================
    7. WORKFLOW FILES
    ======================================================================= */
-const LANG = {
-  go:{ setup:"      - uses: actions/setup-go@v5\n        with:\n          go-version: '1.23'\n          cache: true",
-       lint:"      - run: golangci-lint run ./...",
-       test:"      - run: go test ./... -race -coverprofile=cover.out\n      - run: |\n          pct=$(go tool cover -func=cover.out | awk 'END{print substr($3,1,length($3)-1)}')\n          awk -v p=\"$pct\" 'BEGIN{exit !(p>=80)}'" },
-  node:{ setup:"      - uses: actions/setup-node@v4\n        with:\n          node-version: '22'\n          cache: npm\n      - run: npm ci",
-       lint:"      - run: npx eslint . --max-warnings 0",
-       test:"      - run: npx vitest run --coverage.enabled --coverage.thresholds.lines=80" },
-  python:{ setup:"      - uses: astral-sh/setup-uv@v5\n      - run: uv sync --frozen",
-       lint:"      - run: uv run ruff check .",
-       test:"      - run: uv run pytest --cov=src --cov-fail-under=80" }
-};
+const LANG = {};
+Object.keys(LANGS).forEach(function(k){
+  const l = LANGS[k];
+  LANG[k] = {
+    setup:"      - uses: " + l.setupG.split("\n").map(function(s,i){ return i ? "      " + s : s; }).join("\n") + "\n      - run: " + l.deps,
+    lint:"      - run: " + l.lint,
+    test:"      - run: " + l.unit + "\n      - run: " + l.cov
+  };
+});
 const G = function(id){ return document.getElementById(id); };
 
 function ciYaml(){
@@ -1991,9 +2105,9 @@ function cdYaml(){
 
 function jenkinsfile(){
   const L = G("o-lang").value;
-  const img = L === "go" ? "golang:1.23" : L === "node" ? "node:22" : "python:3.12";
-  const lint = L === "go" ? "golangci-lint run ./..." : L === "node" ? "npx eslint . --max-warnings 0" : "uv run ruff check .";
-  const test = L === "go" ? "go test ./... -race -coverprofile=cover.out" : L === "node" ? "npx vitest run --coverage.enabled" : "uv run pytest --cov=src --cov-fail-under=80";
+  const img = LANGS[L].img;
+  const lint = LANGS[L].lint;
+  const test = LANGS[L].unit;
   let y = "";
   y += "// integration only. this file never deploys anything.\n";
   y += "pipeline {\n";
@@ -2375,7 +2489,7 @@ function setTool(t){
   document.getElementById("logo").textContent=LOOK[t].logo;
   document.getElementById("brand").textContent=LOOK[t].brand;
   document.getElementById("crumbs").textContent=LOOK[t].crumbs;
-  onEngineChange(); if(typeof flPaint==="function") flPaint(); if(typeof renderTool==="function") renderTool();
+  onEngineChange(); try{ if(typeof flPaint==="function") flPaint(); }catch(e){ console.error("flPaint",e); } try{ if(typeof renderTool==="function") renderTool(); }catch(e){ console.error("renderTool",e); } try{ footCtx(); }catch(e){}
 }
 document.getElementById("t-gha").addEventListener("click",function(){ setTool("gha"); });
 document.getElementById("t-jenkins").addEventListener("click",function(){ setTool("jenkins"); });
@@ -2591,7 +2705,7 @@ function flDetail(){
 }
 function flFocusRow(id){
   const r=document.querySelector('#fl-graph .fl-row[data-id="'+id+'"]'); if(!r) return;
-  r.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+  r.scrollIntoView({block:"center",behavior:"auto"});
 }
 function flMark(id){
   document.querySelectorAll("#fl-graph .fl-g.cur").forEach(function(g){ g.classList.remove("cur"); });
@@ -2670,7 +2784,7 @@ function flSet(id,s){ const r=document.querySelector('#fl-graph .fl-row[data-id=
 async function playScn(s){
   flPaint(); const my=++flRun, res=evalScn(s);
   document.getElementById("fl-con").innerHTML=""; flw("hdr","// "+s.label);
-  document.getElementById("fl-graph").scrollIntoView({block:"start",behavior:"smooth"});
+  document.getElementById("fl-graph").scrollIntoView({block:"start",behavior:"auto"});
   if(s.hot){
     flw("cmd","git push origin main   (as an admin)"); await flSleep(400); if(my!==flRun) return;
     if(!flOn("bypass")){ flSet("merge","stop"); flw("err","rejected: pull request required, and no bypass group is configured"); }
@@ -2735,6 +2849,31 @@ document.getElementById("jcd-jenkins").addEventListener("click",function(){ JCD=
 document.getElementById("jcd-argo").addEventListener("click",function(){ JCD="argo"; onEngineChange(); renderTool(); });
 
 
-setTool("gha"); goView(0,false);
+function renderLang(){
+  const l=LANGS[LANGKEY];
+  document.getElementById("fl-lang").innerHTML='<b>'+l.name+'</b><span>'+l.note+'</span><span>Base image <code>'+l.base+'</code></span><span>Image build <code>'+l.build+'</code></span>';
+}
+function setLang(k){
+  LANGKEY=k;
+  document.getElementById("lang-sel").value=k; document.getElementById("o-lang").value=k;
+  if(typeof CATALOG!=="undefined") CATALOG.forEach(function(s){ if(s.cmd0===undefined) s.cmd0=s.cmd; s.cmd=langSub(s.cmd0); });
+  onEngineChange();
+  if(typeof paintAll==="function") paintAll();
+  paintYaml(); flPaint(); renderLang(); footCtx();
+}
+document.getElementById("lang-sel").addEventListener("change",function(e){ setLang(e.target.value); });
+document.getElementById("o-lang").addEventListener("change",function(e){ setLang(e.target.value); });
+
+function footCtx(){ document.getElementById("foot-ctx").textContent=(TOOL==="gha"?"GitHub Actions":"Jenkins")+" \u00B7 "+LANGS[LANGKEY].name; }
+railEl.addEventListener("keydown",function(e){
+  if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return;
+  const n=Math.max(0,Math.min(VIEWS.length-1,vi+(e.key==="ArrowRight"?1:-1)));
+  goView(n,false); railEl.children[n].focus(); e.preventDefault();
+});
+goView(0,false);
+try{ setTool("gha"); }catch(e){ console.error("setTool",e); }
+try{ setLang("go"); }catch(e){ console.error("setLang",e); }
+goView(0,false);
+
 </script>
 </body></html>
